@@ -42,8 +42,8 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * XrpAPI errors carry the final outcome of a submission (`code`, `hash`,
- * `engineResult`, `feeCharged`): log them, not just the message.
+ * XrpAPI errors carry the submit outcome (`code`, `hash`, `engineResult`,
+ * `feeCharged`): log them, not just the message.
  */
 function errorDetails(error: unknown): unknown {
   if (!(error instanceof Error) || !("code" in error)) {
@@ -184,8 +184,7 @@ export default function XrpPage() {
       void run("signAndSubmit", async () => {
         const tx = buildPayment(values);
         log("info", "Payment to sign and submit", tx);
-        const result = await provider.provider.signAndSubmit(tx);
-        return { ...result, outcome: "validated with tesSUCCESS" };
+        return provider.provider.signAndSubmit(tx);
       });
     },
     [provider, address, run, log],
