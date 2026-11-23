@@ -58,7 +58,6 @@ export class XrpSubmitFailedError extends XrpApiError {
   }
 }
 
-/** `tec*`: the transaction is in the ledger and its fee is charged. */
 export class XrpTransactionFailedError extends XrpApiError {
   constructor(
     public readonly hash: string,

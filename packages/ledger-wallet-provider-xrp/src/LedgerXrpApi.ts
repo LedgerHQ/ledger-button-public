@@ -49,7 +49,7 @@ export interface LedgerXrpApi {
    * `AUTOFILL_FAILED` when it cannot be read.
    */
   sign(tx: XrpTransaction): Promise<SignedXrpTransaction>;
-  /** Same autofill as `sign`, then submits; rejects with `SUBMIT_FAILED` unless the node takes it (`TRANSACTION_FAILED` on `tec*`). */
+  /** Same autofill as `sign`, then submits; rejects with `SUBMIT_FAILED` or `TRANSACTION_FAILED`. */
   signAndSubmit(tx: XrpTransaction): Promise<{ hash: string }>;
   on(event: XrpApiEvent, listener: XrpApiListener): void;
   off(event: XrpApiEvent, listener: XrpApiListener): void;
