@@ -58,7 +58,10 @@ async function fetchSequence(
 }
 
 async function fetchFee(request: XrplRequest): Promise<string> {
-  const result = await call(request, "server_info", {});
+  // `current` makes Clio forward to rippled, whose load_factor includes fee escalation.
+  const result = await call(request, "server_info", {
+    ledger_index: "current",
+  });
   const info = asObject(result.info);
   const baseFeeXrp = asObject(info?.validated_ledger)?.base_fee_xrp;
   if (typeof baseFeeXrp !== "number") {
