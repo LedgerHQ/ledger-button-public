@@ -41,21 +41,11 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * XrpAPI errors carry the submit outcome (`code`, `hash`, `engineResult`,
- * `feeCharged`): log them, not just the message.
- */
+/** Logs XrpAPI error fields (`code`, `engineResult`, `hash`), not just the message. */
 function errorDetails(error: unknown): unknown {
-  if (!(error instanceof Error) || !("code" in error)) {
-    return errorMessage(error);
-  }
-  const { code, hash, engineResult, feeCharged } = error as Error & {
-    code: string;
-    hash?: string;
-    engineResult?: string;
-    feeCharged?: boolean;
-  };
-  return { code, message: error.message, hash, engineResult, feeCharged };
+  return error instanceof Error && "code" in error
+    ? { ...error, message: error.message }
+    : errorMessage(error);
 }
 
 export default function XrpPage() {

@@ -43,51 +43,32 @@ describe("assertSubmitAccepted", () => {
     ["tefPAST_SEQ", "This sequence number has already passed."],
     ["telINSUF_FEE_P", "Fee insufficient."],
     ["terPRE_SEQ", "Missing/inapplicable prior transaction."],
-  ])(
-    "rejects %s as not applied and keeps the engine result",
-    (engine_result, message) => {
-      const error = rejection(
-        submitResponse({
-          status: "success",
-          engine_result,
-          engine_result_message: message,
-        }),
-      );
-
-      expect(error).toBeInstanceOf(XrpApiError);
-      expect(error.code).toBe("SUBMIT_FAILED");
-      expect(error.engineResult).toBe(engine_result);
-      expect(error.message).toContain(engine_result);
-      expect(error.message).toContain(message);
-    },
-  );
-
-  it("rejects a tec* result as failed, with the hash and the fee charged", () => {
+  ])("rejects %s and keeps the engine result", (engine_result, message) => {
     const error = rejection(
       submitResponse({
         status: "success",
-        engine_result: "tecUNFUNDED_PAYMENT",
-        engine_result_message: "Insufficient XRP balance to send.",
+        engine_result,
+        engine_result_message: message,
       }),
     );
 
     expect(error).toBeInstanceOf(XrpApiError);
-    expect(error).toMatchObject({
-      code: "TRANSACTION_FAILED",
-      hash: HASH,
-      engineResult: "tecUNFUNDED_PAYMENT",
-      feeCharged: true,
-    });
-    expect(error.message).toContain("Insufficient XRP balance to send.");
+    expect(error.code).toBe("SUBMIT_FAILED");
+    expect(error.engineResult).toBe(engine_result);
+    expect(error.message).toContain(engine_result);
+    expect(error.message).toContain(message);
   });
 
-  it("does not say whether the fee is charged for a non-tec failure", () => {
+  it("rejects a tec* result as TRANSACTION_FAILED with the hash", () => {
     const error = rejection(
-      submitResponse({ status: "success", engine_result: "tefPAST_SEQ" }),
+      submitResponse({ status: "success", engine_result: "tecUNFUNDED_PAYMENT" }),
     );
 
-    expect(error.code).toBe("SUBMIT_FAILED");
-    expect(error.feeCharged).toBeUndefined();
+    expect(error).toMatchObject({
+      code: "TRANSACTION_FAILED",
+      engineResult: "tecUNFUNDED_PAYMENT",
+      hash: HASH,
+    });
   });
 
   it("rejects a rippled error result", () => {
@@ -104,10 +85,7 @@ describe("assertSubmitAccepted", () => {
 
   it.each([
     ["a result without engine_result", submitResponse({ status: "success" })],
-    [
-      "a result without status",
-      submitResponse({ engine_result: "tesSUCCESS" }),
-    ],
+    ["a result without status", submitResponse({ engine_result: "tesSUCCESS" })],
     [
       "a JSON-RPC success",
       {
