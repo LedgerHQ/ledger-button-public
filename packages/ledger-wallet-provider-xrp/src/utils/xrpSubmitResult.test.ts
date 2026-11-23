@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import { XrpApiError } from "../model/XrpApiError";
 import { assertSubmitAccepted } from "./xrpSubmitResult";
 
+const HASH = "A".repeat(64);
+
 function submitResponse(result: object): BroadcastResponse {
   return { result } as BroadcastResponse;
 }
 
 function rejection(response: BroadcastResponse): XrpApiError {
   try {
-    assertSubmitAccepted(response);
+    assertSubmitAccepted(response, HASH);
   } catch (error) {
     return error as XrpApiError;
   }
@@ -24,6 +26,7 @@ describe("assertSubmitAccepted", () => {
       expect(() =>
         assertSubmitAccepted(
           submitResponse({ status: "success", engine_result }),
+          HASH,
         ),
       ).not.toThrow();
     },
@@ -31,7 +34,7 @@ describe("assertSubmitAccepted", () => {
 
   it("accepts a coin-service broadcast response", () => {
     expect(() =>
-      assertSubmitAccepted({ transactionIdentifier: "ABC123" }),
+      assertSubmitAccepted({ transactionIdentifier: "ABC123" }, HASH),
     ).not.toThrow();
   });
 
@@ -40,21 +43,51 @@ describe("assertSubmitAccepted", () => {
     ["tefPAST_SEQ", "This sequence number has already passed."],
     ["telINSUF_FEE_P", "Fee insufficient."],
     ["terPRE_SEQ", "Missing/inapplicable prior transaction."],
-    ["tecUNFUNDED_PAYMENT", "Insufficient XRP balance to send."],
-  ])("rejects %s and keeps the engine result", (engine_result, message) => {
+  ])(
+    "rejects %s as not applied and keeps the engine result",
+    (engine_result, message) => {
+      const error = rejection(
+        submitResponse({
+          status: "success",
+          engine_result,
+          engine_result_message: message,
+        }),
+      );
+
+      expect(error).toBeInstanceOf(XrpApiError);
+      expect(error.code).toBe("SUBMIT_FAILED");
+      expect(error.engineResult).toBe(engine_result);
+      expect(error.message).toContain(engine_result);
+      expect(error.message).toContain(message);
+    },
+  );
+
+  it("rejects a tec* result as failed, with the hash and the fee charged", () => {
     const error = rejection(
       submitResponse({
         status: "success",
-        engine_result,
-        engine_result_message: message,
+        engine_result: "tecUNFUNDED_PAYMENT",
+        engine_result_message: "Insufficient XRP balance to send.",
       }),
     );
 
     expect(error).toBeInstanceOf(XrpApiError);
+    expect(error).toMatchObject({
+      code: "TRANSACTION_FAILED",
+      hash: HASH,
+      engineResult: "tecUNFUNDED_PAYMENT",
+      feeCharged: true,
+    });
+    expect(error.message).toContain("Insufficient XRP balance to send.");
+  });
+
+  it("does not say whether the fee is charged for a non-tec failure", () => {
+    const error = rejection(
+      submitResponse({ status: "success", engine_result: "tefPAST_SEQ" }),
+    );
+
     expect(error.code).toBe("SUBMIT_FAILED");
-    expect(error.engineResult).toBe(engine_result);
-    expect(error.message).toContain(engine_result);
-    expect(error.message).toContain(message);
+    expect(error.feeCharged).toBeUndefined();
   });
 
   it("rejects a rippled error result", () => {
@@ -71,7 +104,10 @@ describe("assertSubmitAccepted", () => {
 
   it.each([
     ["a result without engine_result", submitResponse({ status: "success" })],
-    ["a result without status", submitResponse({ engine_result: "tesSUCCESS" })],
+    [
+      "a result without status",
+      submitResponse({ engine_result: "tesSUCCESS" }),
+    ],
     [
       "a JSON-RPC success",
       {

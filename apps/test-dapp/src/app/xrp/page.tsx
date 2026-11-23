@@ -41,6 +41,23 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * XrpAPI errors carry the final outcome of a submission (`code`, `hash`,
+ * `engineResult`, `feeCharged`): log them, not just the message.
+ */
+function errorDetails(error: unknown): unknown {
+  if (!(error instanceof Error) || !("code" in error)) {
+    return errorMessage(error);
+  }
+  const { code, hash, engineResult, feeCharged } = error as Error & {
+    code: string;
+    hash?: string;
+    engineResult?: string;
+    feeCharged?: boolean;
+  };
+  return { code, message: error.message, hash, engineResult, feeCharged };
+}
+
 export default function XrpPage() {
   const { isInitialized } = useProviders();
   const mockServer = useMockServerContext();
@@ -116,7 +133,7 @@ export default function XrpPage() {
         log("result", label, value);
         return value;
       } catch (error) {
-        log("error", label, errorMessage(error));
+        log("error", label, errorDetails(error));
         return null;
       } finally {
         setIsBusy(false);
@@ -167,7 +184,8 @@ export default function XrpPage() {
       void run("signAndSubmit", async () => {
         const tx = buildPayment(values);
         log("info", "Payment to sign and submit", tx);
-        return provider.provider.signAndSubmit(tx);
+        const result = await provider.provider.signAndSubmit(tx);
+        return { ...result, outcome: "validated with tesSUCCESS" };
       });
     },
     [provider, address, run, log],

@@ -102,7 +102,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
       const { signed, unsigned, account } = await this.signWithDevice(
         structuredClone(tx),
       );
-      await this.submit(account, signed.tx_blob);
+      await this.submit(account, signed);
       this.trackSubmission(signed, unsigned);
       return { hash: signed.hash };
     });
@@ -151,14 +151,14 @@ export class XrpWalletProvider implements LedgerXrpApi {
   /** Rejects unless the node accepted or queued the transaction. */
   private async submit(
     account: ProviderAccount,
-    txBlob: string,
+    signed: SignedXrpTransaction,
   ): Promise<void> {
     const response = await this.requestXrpl(account, "submit", {
-      tx_blob: txBlob,
+      tx_blob: signed.tx_blob,
     }).catch((error: unknown) => {
       throw XrpSubmitFailedError.requestFailed(error);
     });
-    assertSubmitAccepted(response);
+    assertSubmitAccepted(response, signed.hash);
   }
 
   private requestXrpl(

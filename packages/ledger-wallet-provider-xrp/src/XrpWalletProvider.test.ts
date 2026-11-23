@@ -423,6 +423,27 @@ describe("XrpWalletProvider", () => {
       expect(core.trackBroadcastedTransaction).not.toHaveBeenCalled();
     });
 
+    it("rejects with TRANSACTION_FAILED, hash and fee charged, on a tec* result", async () => {
+      const { api, core } = createSignedApi({
+        result: {
+          status: "success",
+          engine_result: "tecUNFUNDED_PAYMENT",
+          engine_result_message: "Insufficient XRP balance to send.",
+        },
+      });
+      const onError = vi.fn();
+      api.on("error", onError);
+
+      await expect(api.signAndSubmit(TX)).rejects.toMatchObject({
+        code: "TRANSACTION_FAILED",
+        engineResult: "tecUNFUNDED_PAYMENT",
+        feeCharged: true,
+        hash: expect.stringMatching(/^[0-9A-F]{64}$/),
+      });
+      expect(onError).toHaveBeenCalledWith(expect.any(XrpApiError));
+      expect(core.trackBroadcastedTransaction).not.toHaveBeenCalled();
+    });
+
     it("rejects with SUBMIT_FAILED when the backend request rejects", async () => {
       const { api, core } = createSignedApi(undefined);
       const networkError = new Error("Failed to fetch");

@@ -49,7 +49,20 @@ export interface LedgerXrpApi {
    * `AUTOFILL_FAILED` when it cannot be read.
    */
   sign(tx: XrpTransaction): Promise<SignedXrpTransaction>;
-  /** Same autofill as `sign`, then submits; rejects with `SUBMIT_FAILED` unless the node takes it. */
+  /**
+   * Same autofill as `sign`, then submits. Resolves with the hash once the
+   * node accepts (`tesSUCCESS`) or queues (`terQUEUED`) the transaction.
+   *
+   * That result is provisional: the transaction is final only once it is in a
+   * validated ledger. To confirm, look `hash` up with the XRPL `tx` method
+   * (or xrpl.js `submitAndWait`-style polling) until `validated: true`.
+   *
+   * Rejects with:
+   * - `TRANSACTION_FAILED` on a `tec*` result: applied as a failure, so the
+   *   fee is charged (`feeCharged: true`); `hash` and `engineResult` set.
+   * - `SUBMIT_FAILED` on any other result (`tem*`, `tef*`, `tel*`, other
+   *   `ter*`) or when the node cannot be reached: not applied.
+   */
   signAndSubmit(tx: XrpTransaction): Promise<{ hash: string }>;
   on(event: XrpApiEvent, listener: XrpApiListener): void;
   off(event: XrpApiEvent, listener: XrpApiListener): void;
