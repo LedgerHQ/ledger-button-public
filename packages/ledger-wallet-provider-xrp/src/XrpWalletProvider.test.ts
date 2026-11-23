@@ -423,15 +423,20 @@ describe("XrpWalletProvider", () => {
       expect(core.trackBroadcastedTransaction).not.toHaveBeenCalled();
     });
 
-    it("rejects a tec* result with TRANSACTION_FAILED and the transaction hash", async () => {
-      const { api } = createSignedApi({
+    it("rejects a tec* result with TRANSACTION_FAILED and the transaction hash, and logs it", async () => {
+      const { api, core } = createSignedApi({
         result: { status: "success", engine_result: "tecUNFUNDED_PAYMENT" },
       });
+      const logger = vi.mocked(core.getLogger).mock.results[0]?.value;
 
       await expect(api.signAndSubmit(TX)).rejects.toMatchObject({
         code: "TRANSACTION_FAILED",
         hash: expect.stringMatching(/^[0-9A-F]{64}$/),
       });
+      expect(logger.warn).toHaveBeenCalledWith(
+        "XRPL submit rejected",
+        expect.objectContaining({ engineResult: "tecUNFUNDED_PAYMENT" }),
+      );
     });
 
     it("rejects with SUBMIT_FAILED when the backend request rejects", async () => {

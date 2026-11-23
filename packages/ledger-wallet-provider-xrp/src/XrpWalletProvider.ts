@@ -7,6 +7,7 @@ import type {
 } from "@ledgerhq/ledger-wallet-provider-core";
 
 import {
+  type XrpApiError,
   XrpNotConnectedError,
   XrpSubmitFailedError,
 } from "./model/XrpApiError";
@@ -158,7 +159,16 @@ export class XrpWalletProvider implements LedgerXrpApi {
     }).catch((error: unknown) => {
       throw XrpSubmitFailedError.requestFailed(error);
     });
-    assertSubmitAccepted(response, signed.hash);
+    try {
+      assertSubmitAccepted(response, signed.hash);
+    } catch (error) {
+      this.logger.warn("XRPL submit rejected", {
+        hash: signed.hash,
+        engineResult: (error as XrpApiError).engineResult,
+        error,
+      });
+      throw error;
+    }
   }
 
   private requestXrpl(
