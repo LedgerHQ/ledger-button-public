@@ -11,6 +11,7 @@ import {
 } from "@ledgerhq/ledger-wallet-provider-core";
 import { type Observable, ReplaySubject, type Subscription } from "rxjs";
 
+import { XrpApiError } from "../model/XrpApiError";
 import { XRP_FAMILY } from "./xrpUtils";
 
 type RunSignFlowArgs<T> = {
@@ -19,6 +20,8 @@ type RunSignFlowArgs<T> = {
   readonly runUseCase: () => Observable<SignFlowStatus>;
   /** Returns `undefined` to keep waiting when the payload is not the expected shape. */
   readonly mapResult: (data: SignedResults) => T | undefined;
+  /** Amount (drops) recorded with the pending transaction on a broadcast success. */
+  readonly trackingValue?: string;
 };
 
 /**
@@ -34,11 +37,13 @@ export function runSignFlow<T>({
   logger,
   runUseCase,
   mapResult,
+  trackingValue,
 }: RunSignFlowArgs<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const status$ = new ReplaySubject<SignFlowStatus>(1);
     let subscription: Subscription | undefined;
     let settled = false;
+    let lastError: unknown;
 
     const cleanup = () => {
       subscription?.unsubscribe();
@@ -52,12 +57,23 @@ export function runSignFlow<T>({
       settled = true;
       logger.debug("User closed the modal");
       cleanup();
-      reject(new UserRejectedTransactionError("User closed the modal"));
+      // A submit failure is the outcome, not a user rejection.
+      reject(
+        lastError instanceof XrpApiError
+          ? lastError
+          : new UserRejectedTransactionError("User closed the modal"),
+      );
     };
 
     const emitStatus = (status: SignFlowStatus) => {
       const normalized = normalizeSignFlowStatusError(status);
-      core.trackBroadcastedTransaction(normalized, { family: XRP_FAMILY });
+      if (normalized.status === "error") {
+        lastError = normalized.error;
+      }
+      core.trackBroadcastedTransaction(normalized, {
+        family: XRP_FAMILY,
+        value: trackingValue,
+      });
       status$.next(normalized);
     };
 
@@ -66,6 +82,7 @@ export function runSignFlow<T>({
 
     const start = () => {
       subscription?.unsubscribe();
+      lastError = undefined;
       let observable: Observable<SignFlowStatus>;
       try {
         observable = runUseCase();
