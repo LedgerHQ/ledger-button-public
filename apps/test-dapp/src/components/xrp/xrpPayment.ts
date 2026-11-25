@@ -3,6 +3,7 @@ import type { XrpTransaction } from "@ledgerhq/ledger-wallet-provider-xrp";
 export type PaymentValues = {
   destination: string;
   amountDrops: string;
+  feeDrops?: string;
 };
 
 /**
@@ -12,10 +13,12 @@ export type PaymentValues = {
 export function buildPayment({
   destination,
   amountDrops,
+  feeDrops,
 }: PaymentValues): XrpTransaction {
   return {
     TransactionType: "Payment",
     Destination: destination,
     Amount: amountDrops,
+    ...(feeDrops && { Fee: feeDrops }),
   };
 }

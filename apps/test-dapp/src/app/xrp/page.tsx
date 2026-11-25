@@ -249,6 +249,7 @@ export default function XrpPage() {
 
             <XrpActionsBlock
               address={address}
+              network={account?.network ?? null}
               isBusy={isBusy}
               onSign={handleSign}
               onSignMessage={handleSignMessage}

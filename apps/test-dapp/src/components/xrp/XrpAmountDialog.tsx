@@ -13,7 +13,7 @@ import {
 } from "@ledgerhq/lumen-ui-react";
 import { Settings } from "@ledgerhq/lumen-ui-react/symbols";
 
-export const DEFAULT_AMOUNT_DROPS = "1";
+const DEFAULT_AMOUNT_DROPS = "1";
 
 const DROPS_PER_XRP = 1_000_000n;
 const XRP_AMOUNT = /^(\d+)(?:\.(\d{1,6}))?$/;
@@ -36,28 +36,47 @@ function dropsToXrp(drops: string): string {
   return fraction ? `${whole}.${fraction}` : whole.toString();
 }
 
-interface XrpAmountDialogProps {
+export type PaymentSettings = {
   amountDrops: string;
+  feeDrops: string;
+};
+
+export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
+  amountDrops: DEFAULT_AMOUNT_DROPS,
+  feeDrops: "",
+};
+
+const DROPS = /^\d+$/;
+
+interface XrpAmountDialogProps {
+  settings: PaymentSettings;
   disabled?: boolean;
-  onChange: (amountDrops: string) => void;
+  onChange: (settings: PaymentSettings) => void;
 }
 
 export function XrpAmountDialog({
-  amountDrops,
+  settings,
   disabled,
   onChange,
 }: XrpAmountDialogProps) {
   const [open, setOpen] = useState(false);
-  const [xrp, setXrp] = useState(() => dropsToXrp(amountDrops));
+  const [xrp, setXrp] = useState(() => dropsToXrp(settings.amountDrops));
+  const [fee, setFee] = useState(settings.feeDrops);
   const drops = xrpToDrops(xrp);
+  const feeDrops = fee.trim();
+  const feeValid =
+    feeDrops === "" || (DROPS.test(feeDrops) && BigInt(feeDrops) > 0n);
 
   const handleOpenChange = (next: boolean) => {
-    if (next) setXrp(dropsToXrp(amountDrops));
+    if (next) {
+      setXrp(dropsToXrp(settings.amountDrops));
+      setFee(settings.feeDrops);
+    }
     setOpen(next);
   };
 
-  const apply = (nextDrops: string) => {
-    onChange(nextDrops);
+  const apply = (next: PaymentSettings) => {
+    onChange(next);
     setOpen(false);
   };
 
@@ -68,15 +87,15 @@ export function XrpAmountDialog({
           appearance="no-background"
           size="md"
           disabled={disabled}
-          aria-label="Payment amount settings"
+          aria-label="Payment settings"
         >
           <Settings size={20} />
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader
-          title="Payment amount"
-          description="Amount sent by Sign and Sign & submit"
+          title="Payment settings"
+          description="Used by Sign and Sign & submit"
         />
         <DialogBody className="space-y-8">
           <TextInput
@@ -91,20 +110,35 @@ export function XrpAmountDialog({
               ? `= ${drops} drops`
               : "Enter a positive amount with at most 6 decimals"}
           </p>
+          <TextInput
+            label="Fee (drops)"
+            type="text"
+            inputMode="numeric"
+            placeholder="Auto"
+            value={fee}
+            onChange={(event) => setFee(event.target.value)}
+          />
+          <p className={`body-2 ${feeValid ? "text-muted" : "text-error"}`}>
+            {!feeValid
+              ? "Enter a positive whole number of drops, or leave empty"
+              : feeDrops === ""
+                ? "Empty: autofilled from the network"
+                : "Below 10: refused (tel*). Below the open ledger cost: queued (terQUEUED)."}
+          </p>
         </DialogBody>
         <DialogFooter>
           <Button
             appearance="gray"
             size="md"
-            onClick={() => apply(DEFAULT_AMOUNT_DROPS)}
+            onClick={() => apply(DEFAULT_PAYMENT_SETTINGS)}
           >
             Reset
           </Button>
           <Button
             appearance="accent"
             size="md"
-            disabled={!drops}
-            onClick={() => drops && apply(drops)}
+            disabled={!drops || !feeValid}
+            onClick={() => drops && apply({ amountDrops: drops, feeDrops })}
           >
             Set
           </Button>

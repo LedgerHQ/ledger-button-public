@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 
-import { DEFAULT_AMOUNT_DROPS, XrpAmountDialog } from "./XrpAmountDialog";
+import { useXrplFee } from "./useXrplFee";
+import { DEFAULT_PAYMENT_SETTINGS, XrpAmountDialog } from "./XrpAmountDialog";
 import { type PaymentValues } from "./xrpPayment";
 
 const INPUT_CLASS =
@@ -11,6 +12,7 @@ const INPUT_CLASS =
 
 interface XrpActionsBlockProps {
   address: string | null;
+  network: string | null;
   isBusy: boolean;
   onSign: (values: PaymentValues) => void;
   onSignMessage: (message: string) => void;
@@ -19,18 +21,22 @@ interface XrpActionsBlockProps {
 
 export function XrpActionsBlock({
   address,
+  network,
   isBusy,
   onSign,
   onSignMessage,
   onSignAndSubmit,
 }: XrpActionsBlockProps) {
   const [destination, setDestination] = useState("");
-  const [amountDrops, setAmountDrops] = useState(DEFAULT_AMOUNT_DROPS);
+  const [settings, setSettings] = useState(DEFAULT_PAYMENT_SETTINGS);
+  const { amountDrops, feeDrops } = settings;
+  const nodeFee = useXrplFee(network, feeDrops !== "");
   const [message, setMessage] = useState("Hello from Ledger Button");
 
   const values: PaymentValues = {
     destination: destination.trim(),
     amountDrops,
+    feeDrops: feeDrops || undefined,
   };
   const disabled = !address || isBusy;
   // XRPL rejects a Payment to its own sender with temREDUNDANT.
@@ -63,6 +69,37 @@ export function XrpActionsBlock({
           <span className="text-base">
             {amountDrops} {amountDrops === "1" ? "drop" : "drops"}
           </span>
+          {" · "}Fee:{" "}
+          <span className="text-base">
+            {feeDrops ? `${feeDrops} drops` : "auto"}
+          </span>
+          {feeDrops && nodeFee.available && (
+            <>
+              {" · "}Node fee:{" "}
+              <span className="text-base">
+                {nodeFee.fee ? `${nodeFee.fee.openLedgerFee} drops` : "…"}
+              </span>
+              {!nodeFee.loading && (
+                <span className="text-muted">
+                  {" "}
+                  · refreshing in {nodeFee.secondsLeft}s
+                </span>
+              )}{" "}
+              (
+              <button
+                type="button"
+                className="text-muted underline"
+                disabled={nodeFee.loading}
+                onClick={() => void nodeFee.refresh()}
+              >
+                {nodeFee.loading ? "refreshing…" : "refresh now"}
+              </button>
+              )
+              {nodeFee.error && (
+                <span className="text-error"> ({nodeFee.error})</span>
+              )}
+            </>
+          )}
         </p>
 
         <div className="mt-16 flex items-center gap-12">
@@ -83,9 +120,9 @@ export function XrpActionsBlock({
             Sign &amp; submit
           </Button>
           <XrpAmountDialog
-            amountDrops={amountDrops}
+            settings={settings}
             disabled={isBusy}
-            onChange={setAmountDrops}
+            onChange={setSettings}
           />
         </div>
       </div>
