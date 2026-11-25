@@ -55,13 +55,17 @@ describe("assertSubmitAccepted", () => {
     expect(error).toBeInstanceOf(XrpApiError);
     expect(error.code).toBe("SUBMIT_FAILED");
     expect(error.engineResult).toBe(engine_result);
+    expect(error.nodeMessage).toBe(message);
     expect(error.message).toContain(engine_result);
     expect(error.message).toContain(message);
   });
 
   it("rejects a tec* result as TRANSACTION_FAILED with the hash", () => {
     const error = rejection(
-      submitResponse({ status: "success", engine_result: "tecUNFUNDED_PAYMENT" }),
+      submitResponse({
+        status: "success",
+        engine_result: "tecUNFUNDED_PAYMENT",
+      }),
     );
 
     expect(error).toMatchObject({
@@ -69,6 +73,7 @@ describe("assertSubmitAccepted", () => {
       engineResult: "tecUNFUNDED_PAYMENT",
       hash: HASH,
     });
+    expect(error.nodeMessage).toBeUndefined();
   });
 
   it("rejects a rippled error result", () => {
@@ -85,7 +90,10 @@ describe("assertSubmitAccepted", () => {
 
   it.each([
     ["a result without engine_result", submitResponse({ status: "success" })],
-    ["a result without status", submitResponse({ engine_result: "tesSUCCESS" })],
+    [
+      "a result without status",
+      submitResponse({ engine_result: "tesSUCCESS" }),
+    ],
     [
       "a JSON-RPC success",
       {

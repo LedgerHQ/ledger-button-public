@@ -2,7 +2,10 @@ import type {
   SignedResults,
   SignFlowStatus,
 } from "@ledgerhq/ledger-wallet-provider-core";
-import { UserRejectedTransactionError } from "@ledgerhq/ledger-wallet-provider-core";
+import {
+  BroadcastTransactionRejectedError,
+  UserRejectedTransactionError,
+} from "@ledgerhq/ledger-wallet-provider-core";
 import { Subject } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,10 +13,17 @@ import {
   createMockCoreFacade,
   createMockProviderLogger,
 } from "../__mocks__/coreFacadeMock";
-import { XrpTransactionFailedError } from "../model/XrpApiError";
+import {
+  XrpSubmitFailedError,
+  XrpTransactionFailedError,
+} from "../model/XrpApiError";
 import { runSignFlow } from "./runSignFlow";
 
-type NavigationIntent = { finish: () => void; retry: () => void };
+type NavigationIntent = {
+  finish: () => void;
+  retry: () => void;
+  status$: Subject<SignFlowStatus>;
+};
 
 function startFlow(trackingValue?: string) {
   const core = createMockCoreFacade();
@@ -86,5 +96,49 @@ describe("runSignFlow", () => {
       family: "xrp",
       value: "1000000",
     });
+  });
+
+  it("shows a node refusal as a rejected transaction with the node's reason", async () => {
+    const { promise, intent, status$ } = startFlow();
+    const seen: SignFlowStatus[] = [];
+    intent.status$.subscribe((status) => seen.push(status));
+    const submitError = new XrpTransactionFailedError(
+      "ABC",
+      "tecNO_DST_INSUF_XRP: Destination does not exist.",
+      "tecNO_DST_INSUF_XRP",
+      "Destination does not exist.",
+    );
+
+    status$.next({
+      signType: "transaction",
+      status: "error",
+      error: submitError,
+    });
+    intent.finish();
+
+    const shown = seen.at(-1);
+    expect(shown?.status === "error" && shown.error).toBeInstanceOf(
+      BroadcastTransactionRejectedError,
+    );
+    expect(shown?.status === "error" && shown.error).toMatchObject({
+      context: { reason: "Destination does not exist." },
+    });
+    await expect(promise).rejects.toBe(submitError);
+  });
+
+  it("keeps the generic screen when the node could not be reached", () => {
+    const { intent, status$ } = startFlow();
+    const seen: SignFlowStatus[] = [];
+    intent.status$.subscribe((status) => seen.push(status));
+    const requestError = XrpSubmitFailedError.requestFailed(new Error("down"));
+
+    status$.next({
+      signType: "transaction",
+      status: "error",
+      error: requestError,
+    });
+
+    const shown = seen.at(-1);
+    expect(shown?.status === "error" && shown.error).toBe(requestError);
   });
 });

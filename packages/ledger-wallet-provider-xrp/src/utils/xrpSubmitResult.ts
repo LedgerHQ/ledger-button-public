@@ -47,13 +47,21 @@ export function assertSubmitAccepted(
     throw new XrpSubmitFailedError("response has no engine_result");
   }
   if (!ACCEPTED_ENGINE_RESULTS.has(engine_result)) {
-    const detail =
+    const nodeMessage =
       typeof engine_result_message === "string"
-        ? `${engine_result}: ${engine_result_message}`
-        : engine_result;
+        ? engine_result_message
+        : undefined;
+    const detail = nodeMessage
+      ? `${engine_result}: ${nodeMessage}`
+      : engine_result;
     if (engine_result.startsWith("tec")) {
-      throw new XrpTransactionFailedError(hash, detail, engine_result);
+      throw new XrpTransactionFailedError(
+        hash,
+        detail,
+        engine_result,
+        nodeMessage,
+      );
     }
-    throw new XrpSubmitFailedError(detail, engine_result);
+    throw new XrpSubmitFailedError(detail, engine_result, { nodeMessage });
   }
 }

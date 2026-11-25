@@ -5,6 +5,7 @@ import type {
   SignFlowStatus,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import {
+  BroadcastTransactionRejectedError,
   normalizeSignFlowStatusError,
   toSignIntentType,
   UserRejectedTransactionError,
@@ -74,7 +75,11 @@ export function runSignFlow<T>({
         family: XRP_FAMILY,
         value: trackingValue,
       });
-      status$.next(normalized);
+      status$.next(
+        normalized.status === "error"
+          ? { ...normalized, error: toModalError(normalized.error) }
+          : normalized,
+      );
     };
 
     const emitError = (error: unknown) =>
@@ -129,5 +134,15 @@ export function runSignFlow<T>({
     });
 
     start();
+  });
+}
+
+// A node refusal shows as "Transaction rejected" with the node's reason.
+function toModalError(error: unknown): unknown {
+  if (!(error instanceof XrpApiError) || error.engineResult === undefined) {
+    return error;
+  }
+  return new BroadcastTransactionRejectedError(error.message, {
+    reason: error.nodeMessage ?? error.engineResult,
   });
 }
