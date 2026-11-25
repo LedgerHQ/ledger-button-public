@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 
+import { DEFAULT_AMOUNT_DROPS, XrpAmountDialog } from "./XrpAmountDialog";
 import { type PaymentValues } from "./xrpPayment";
 
 const INPUT_CLASS =
@@ -24,7 +25,7 @@ export function XrpActionsBlock({
   onSignAndSubmit,
 }: XrpActionsBlockProps) {
   const [destination, setDestination] = useState("");
-  const [amountDrops, setAmountDrops] = useState("1");
+  const [amountDrops, setAmountDrops] = useState(DEFAULT_AMOUNT_DROPS);
   const [message, setMessage] = useState("Hello from Ledger Button");
 
   const values: PaymentValues = {
@@ -57,17 +58,14 @@ export function XrpActionsBlock({
           </p>
         )}
 
-        <label className="body-2 text-muted mt-12 mb-4 block">
-          Amount (drops, 1 XRP = 1,000,000)
-        </label>
-        <input
-          className={INPUT_CLASS}
-          value={amountDrops}
-          inputMode="numeric"
-          onChange={(event) => setAmountDrops(event.target.value)}
-        />
+        <p className="body-2 text-muted mt-12">
+          Amount:{" "}
+          <span className="text-base">
+            {amountDrops} {amountDrops === "1" ? "drop" : "drops"}
+          </span>
+        </p>
 
-        <div className="mt-16 flex gap-12">
+        <div className="mt-16 flex items-center gap-12">
           <Button
             appearance="accent"
             size="md"
@@ -84,6 +82,11 @@ export function XrpActionsBlock({
           >
             Sign &amp; submit
           </Button>
+          <XrpAmountDialog
+            amountDrops={amountDrops}
+            disabled={isBusy}
+            onChange={setAmountDrops}
+          />
         </div>
       </div>
 
