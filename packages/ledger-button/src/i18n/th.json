@@ -378,6 +378,11 @@
         "title": "ธุรกรรมล้มเหลว",
         "description": "ธุรกรรมของคุณได้รับการเผยแพร่ไปยังเครือข่าย แต่ไม่สามารถทำรายการได้",
         "cta1": "ลองทำธุรกรรมอีกครั้ง"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

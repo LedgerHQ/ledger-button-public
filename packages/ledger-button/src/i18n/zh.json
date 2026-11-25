@@ -378,6 +378,11 @@
         "title": "交易失败",
         "description": "您的交易已广播到网络但未能执行。",
         "cta1": "重试交易"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

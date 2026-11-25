@@ -378,6 +378,11 @@
         "title": "Transaction failed",
         "description": "Your transaction was broadcasted to the network but failed to execute.",
         "cta1": "Retry transaction"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

@@ -378,6 +378,11 @@
         "title": "Échec de la transaction",
         "description": "Votre transaction a été diffusée vers le réseau, mais n’a pas pu être exécutée.",
         "cta1": "Réessayer la transaction"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

@@ -378,6 +378,11 @@
         "title": "Transaktion fehlgeschlagen.",
         "description": "Deine Transaktion wurde an das Netzwerk übertragen, konnte aber nicht ausgeführt werden.",
         "cta1": "Wiederhole die Transaktion"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

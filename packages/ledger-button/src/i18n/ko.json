@@ -378,6 +378,11 @@
         "title": "트랜잭션 실패",
         "description": "트랜잭션이 네트워크에 브로드캐스팅되었으나 실행에 실패했습니다.",
         "cta1": "트랜잭션 재시도"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

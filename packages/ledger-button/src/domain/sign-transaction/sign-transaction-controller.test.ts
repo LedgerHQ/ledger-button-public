@@ -8,6 +8,7 @@ import type {
   SignNavigationIntent,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import {
+  BroadcastTransactionRejectedError,
   DeviceDisconnectedError,
   DeviceFirmwareOutdatedError,
 } from "@ledgerhq/ledger-wallet-provider-core";
@@ -112,6 +113,13 @@ describe("SignTransactionController broadcast lifecycle", () => {
               cta1: "Update Ledger OS",
             },
           },
+          network: {
+            BroadcastTransactionRejected: {
+              title: "Transaction rejected",
+              description: "The network rejected your transaction: {cause}",
+              cta1: "Close",
+            },
+          },
           generic: {
             sign: {
               title: "An error occurred",
@@ -211,6 +219,32 @@ describe("SignTransactionController broadcast lifecycle", () => {
     controller.state.status.cta1.action();
 
     expect(mockIntent.retry).toHaveBeenCalledOnce();
+  });
+
+  it("shows the network's reason and only a Close button when the network rejects the transaction", () => {
+    controller.startSigning(mockIntent);
+    signFlowSubject.next({
+      signType: "transaction",
+      status: "error",
+      error: new BroadcastTransactionRejectedError("rejected", {
+        reason: "Destination does not exist.",
+      }),
+    });
+
+    if (controller.state.screen !== "error") {
+      throw new Error("Expected error state");
+    }
+    expect(controller.state.status.title).toBe("Transaction rejected");
+    expect(controller.state.status.message).toBe(
+      "The network rejected your transaction: Destination does not exist.",
+    );
+    expect(controller.state.status.cta1.label).toBe("Close");
+    expect(controller.state.status.cta2).toBeUndefined();
+
+    controller.state.status.cta1.action();
+
+    expect(mockIntent.finish).toHaveBeenCalledOnce();
+    expect(mockIntent.retry).not.toHaveBeenCalled();
   });
 
   it("falls back to the generic copy for an unrelated signing failure", () => {
