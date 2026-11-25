@@ -68,18 +68,16 @@ export function runSignFlow<T>({
 
     const emitStatus = (status: SignFlowStatus) => {
       const normalized = normalizeSignFlowStatusError(status);
-      if (normalized.status === "error") {
-        lastError = normalized.error;
-      }
       core.trackBroadcastedTransaction(normalized, {
         family: XRP_FAMILY,
         value: trackingValue,
       });
-      status$.next(
-        normalized.status === "error"
-          ? { ...normalized, error: toModalError(normalized.error) }
-          : normalized,
-      );
+      if (normalized.status !== "error") {
+        status$.next(normalized);
+        return;
+      }
+      lastError = normalized.error;
+      status$.next({ ...normalized, error: toModalError(normalized.error) });
     };
 
     const emitError = (error: unknown) =>
