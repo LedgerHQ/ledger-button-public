@@ -10,6 +10,14 @@ export class BroadcastTransactionError extends LedgerButtonError<{
   }
 }
 
+export class BroadcastTransactionRejectedError extends LedgerButtonError<{
+  reason: string;
+}> {
+  constructor(message: string, context: { reason: string }) {
+    super(message, "BroadcastTransactionRejectedError", context);
+  }
+}
+
 export class NetworkError extends LedgerButtonError<{
   status: number;
   url: string;

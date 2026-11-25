@@ -1,9 +1,24 @@
 import { LedgerButtonError } from "./LedgerButtonError";
-import { BroadcastTransactionError, NetworkError } from "./NetworkErrors";
+import {
+  BroadcastTransactionError,
+  BroadcastTransactionRejectedError,
+  NetworkError,
+} from "./NetworkErrors";
 
 describe("NetworkErrors", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe("BroadcastTransactionRejectedError", () => {
+    it("keeps the network's reason in its context", () => {
+      const error = new BroadcastTransactionRejectedError("rejected", {
+        reason: "Destination does not exist.",
+      });
+
+      expect(error.name).toBe("BroadcastTransactionRejectedError");
+      expect(error.context?.reason).toBe("Destination does not exist.");
+    });
   });
 
   describe("BroadcastTransactionError", () => {
