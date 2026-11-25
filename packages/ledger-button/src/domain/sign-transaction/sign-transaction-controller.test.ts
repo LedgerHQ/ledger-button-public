@@ -8,9 +8,14 @@ import type {
   SignNavigationIntent,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import {
+  BlindSigningDisabledError,
+  BroadcastTransactionError,
   BroadcastTransactionRejectedError,
   DeviceDisconnectedError,
   DeviceFirmwareOutdatedError,
+  DeviceOutOfMemoryError,
+  IncorrectSeedError,
+  UserRejectedTransactionError,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import type { ReactiveControllerHost } from "lit";
 import { Subject } from "rxjs";
@@ -22,6 +27,7 @@ vi.mock("../onboarding/ledger-sync/ledger-sync", () => ({}));
 import type { CoreContext } from "../../context/core-context";
 import type { LanguageContext } from "../../context/language-context";
 import type { Navigation } from "../../shared/navigation";
+import { RootNavigationComponent } from "../../shared/root-navigation";
 import { SignTransactionController } from "./sign-transaction-controller";
 
 describe("SignTransactionController broadcast lifecycle", () => {
@@ -286,6 +292,344 @@ describe("SignTransactionController broadcast lifecycle", () => {
     controller.state.status.cta1.action();
     expect(openSpy).toHaveBeenCalledWith("ledgerwallet://myledger");
 
+    openSpy.mockRestore();
+  });
+});
+
+describe("SignTransactionController screens and actions", () => {
+  let signFlow: Subject<SignFlowStatus>;
+  let intent: SignNavigationIntent;
+  let core: CoreContext;
+  let host: ReactiveControllerHost;
+  let closeModal: ReturnType<typeof vi.fn>;
+  let controller: SignTransactionController;
+
+  const translation = {
+    common: {
+      button: { close: "Close" },
+      device: { model: { fallback: "Ledger" } },
+    },
+    signTransaction: {
+      success: { title: "Sent", description: "Done", viewTransaction: "View" },
+    },
+    error: {
+      connection: {
+        DeviceDisconnected: {
+          title: "Disconnected",
+          description: "Plug",
+          cta1: "Reconnect",
+        },
+      },
+      device: {
+        IncorrectSeed: {
+          title: "Wrong seed",
+          description: "{device} does not hold {account}",
+          cta1: "Disconnect",
+          cta2: "Cancel",
+        },
+        BlindSigningDisabled: {
+          title: "Blind",
+          description: "Enable",
+          cta1: "Retry",
+          cta2: "Close",
+        },
+        ActionRejected: {
+          title: "Rejected",
+          description: "Refused",
+          cta1: "Retry",
+        },
+        DeviceOutOfStorage: {
+          title: "No room for {AppName}",
+          description: "Free space on {deviceName}",
+          cta1: "Open My Ledger",
+        },
+      },
+      network: {
+        BroadcastTransactionError: {
+          title: "Failed",
+          description: "Not executed",
+          cta1: "Retry",
+        },
+      },
+      generic: {
+        sign: {
+          title: "An error occurred",
+          description: "Unexpected",
+          cta1: "Try again",
+          cta2: "Close",
+        },
+      },
+    },
+  };
+
+  function errorState() {
+    if (controller.state.screen !== "error") {
+      throw new Error("Expected error state");
+    }
+    return controller.state.status;
+  }
+
+  function emitError(error: unknown) {
+    controller.startSigning(intent);
+    signFlow.next({ signType: "transaction", status: "error", error });
+    return errorState();
+  }
+
+  beforeEach(() => {
+    signFlow = new Subject<SignFlowStatus>();
+    intent = {
+      name: "signTransaction",
+      params: { family: "xrp", type: "transaction", broadcast: false },
+      status$: signFlow.asObservable(),
+      finish: vi.fn(),
+      retry: vi.fn(),
+    };
+    host = {
+      addController: vi.fn(),
+      removeController: vi.fn(),
+      requestUpdate: vi.fn(),
+      updateComplete: Promise.resolve(true),
+    };
+    core = {
+      observeBroadcastedTransaction: vi.fn().mockReturnValue(new Subject()),
+      getActiveSelectedAccount: vi
+        .fn()
+        .mockReturnValue({ name: "Main", freshAddress: "rAddress" }),
+      getConnectedDevice: vi.fn().mockReturnValue(undefined),
+      disconnectFromDevice: vi.fn().mockResolvedValue(undefined),
+      trackViewTransactionDetailsClicked: vi.fn(),
+    } as unknown as CoreContext;
+    closeModal = vi.fn();
+    const rootNavigation = Object.assign(
+      Object.create(RootNavigationComponent.prototype),
+      { closeModal },
+    );
+    const navigation = { host: rootNavigation } as unknown as Navigation;
+    const lang = {
+      currentTranslation: translation,
+    } as unknown as LanguageContext;
+    controller = new SignTransactionController(host, core, navigation, lang);
+  });
+
+  it("requests an update when connected and stops listening when disconnected", () => {
+    controller.hostConnected();
+    expect(host.requestUpdate).toHaveBeenCalled();
+
+    controller.startSigning(intent);
+    controller.hostDisconnected();
+    signFlow.next({
+      signType: "transaction",
+      status: "error",
+      error: new Error("late"),
+    });
+
+    expect(controller.state.screen).toBe("signing");
+  });
+
+  it("stops listening to the previous flow when a new one starts", () => {
+    const previous = signFlow;
+    controller.startSigning(intent);
+    signFlow = new Subject<SignFlowStatus>();
+    controller.startSigning({ ...intent, status$: signFlow.asObservable() });
+
+    previous.next({
+      signType: "transaction",
+      status: "error",
+      error: new Error("old"),
+    });
+
+    expect(controller.state.screen).toBe("signing");
+  });
+
+  it.each([
+    ["unlock-device", "pin"],
+    ["confirm-open-app", "continueOnLedger"],
+    ["allow-secure-connection", "continueOnLedger"],
+    ["sign-transaction", "signTransaction"],
+  ] as const)(
+    "shows the %s step as the %s animation",
+    (interaction, animation) => {
+      controller.startSigning(intent);
+      signFlow.next({
+        signType: "transaction",
+        status: "user-interaction-needed",
+        interaction,
+      });
+
+      expect(controller.state).toEqual({
+        screen: "signing",
+        deviceAnimation: animation,
+      });
+    },
+  );
+
+  it("shows the generic error when the flow itself errors", () => {
+    controller.startSigning(intent);
+    signFlow.error(new Error("stream broke"));
+
+    expect(errorState().title).toBe("An error occurred");
+  });
+
+  it("ignores broadcast updates once the screen is no longer a success", () => {
+    const broadcast = new Subject<BroadcastTracking>();
+    vi.mocked(core.observeBroadcastedTransaction).mockReturnValue(broadcast);
+    controller.startSigning(intent);
+    signFlow.next({
+      signType: "transaction",
+      status: "success",
+      data: {
+        hash: "H",
+        rawTransaction: new Uint8Array(),
+        signedRawTransaction: "S",
+      },
+    });
+    signFlow.next({
+      signType: "transaction",
+      status: "error",
+      error: new Error("x"),
+    });
+
+    broadcast.next({
+      hash: "H",
+      state: "validated",
+      explorerUrl: "https://e/H",
+    });
+
+    expect(controller.state.screen).toBe("error");
+  });
+
+  it("closes from the success screen, or opens the explorer once its link is known", async () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const broadcast = new Subject<BroadcastTracking>();
+    vi.mocked(core.observeBroadcastedTransaction).mockReturnValue(broadcast);
+    controller.startSigning(intent);
+    signFlow.next({
+      signType: "transaction",
+      status: "success",
+      data: {
+        hash: "H",
+        rawTransaction: new Uint8Array(),
+        signedRawTransaction: "S",
+      },
+    });
+    broadcast.next({
+      hash: "H",
+      state: "processing",
+      explorerUrl: "https://e/H",
+    });
+
+    if (controller.state.screen !== "success") {
+      throw new Error("Expected success state");
+    }
+    controller.state.status.cta2?.action();
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://e/H",
+      "_blank",
+      "noopener,noreferrer",
+    );
+
+    await controller.state.status.cta1.action();
+    expect(closeModal).toHaveBeenCalledTimes(2);
+    openSpy.mockRestore();
+  });
+
+  it("opens the explorer, tracks the click and closes the modal", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    controller.startSigning(intent);
+
+    controller.viewTransactionDetails("https://explorer/tx/H", "H");
+
+    expect(core.trackViewTransactionDetailsClicked).toHaveBeenCalledWith(
+      "H",
+      "xrp",
+    );
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://explorer/tx/H",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(closeModal).toHaveBeenCalledOnce();
+    openSpy.mockRestore();
+  });
+
+  it("names the device and account when the seed does not match, and disconnects on demand", async () => {
+    const status = emitError(new IncorrectSeedError("wrong seed"));
+
+    expect(status.title).toBe("Wrong seed");
+    expect(status.message).toBe("Ledger does not hold Main");
+
+    await status.cta1.action();
+    expect(core.disconnectFromDevice).toHaveBeenCalledOnce();
+
+    status.cta2?.action();
+    expect(intent.finish).toHaveBeenCalledOnce();
+    expect(closeModal).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      "blind signing is disabled",
+      new BlindSigningDisabledError("blind"),
+      "Blind",
+      "signTransaction",
+    ],
+    [
+      "the broadcast fails",
+      new BroadcastTransactionError("down", { error: new Error("x") }),
+      "Failed",
+      "signTransaction",
+    ],
+    [
+      "the user rejects on the device",
+      new UserRejectedTransactionError("no"),
+      "Rejected",
+      "continueOnLedger",
+    ],
+    [
+      "anything else fails",
+      new Error("boom"),
+      "An error occurred",
+      "signTransaction",
+    ],
+  ] as const)("retries when %s", (_case, error, title, animation) => {
+    const status = emitError(error);
+
+    expect(status.title).toBe(title);
+    status.cta1.action();
+
+    expect(intent.retry).toHaveBeenCalledOnce();
+    expect(controller.state).toEqual({
+      screen: "signing",
+      deviceAnimation: animation,
+    });
+  });
+
+  it.each([
+    ["blind signing is disabled", new BlindSigningDisabledError("blind")],
+    ["the device is disconnected", new DeviceDisconnectedError("unplugged")],
+    ["anything else fails", new Error("boom")],
+  ] as const)(
+    "finishes and closes from the second button when %s",
+    (_case, error) => {
+      emitError(error).cta2?.action();
+
+      expect(intent.finish).toHaveBeenCalledOnce();
+      expect(closeModal).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("sends the user to My Ledger when the device is out of storage", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const status = emitError(
+      new DeviceOutOfMemoryError("full", { appName: "XRP" }),
+    );
+
+    expect(status.title).toBe("No room for XRP");
+    expect(status.message).toBe("Free space on Ledger");
+
+    status.cta1.action();
+    expect(openSpy).toHaveBeenCalledWith("ledgerlive://myledger");
+    expect(closeModal).toHaveBeenCalledOnce();
     openSpy.mockRestore();
   });
 });
