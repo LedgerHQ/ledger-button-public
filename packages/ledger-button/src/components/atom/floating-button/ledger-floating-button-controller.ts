@@ -1,7 +1,4 @@
-import {
-  getActiveSelectedAccount,
-  type PendingTransaction,
-} from "@ledgerhq/ledger-wallet-provider-core";
+import { type PendingTransaction } from "@ledgerhq/ledger-wallet-provider-core";
 import { ReactiveController, ReactiveControllerHost } from "lit";
 import { Subscription } from "rxjs";
 
@@ -43,7 +40,9 @@ export class FloatingButtonController implements ReactiveController {
   private _previousPendingCount: number | undefined;
   private _dismissTimer: ReturnType<typeof setTimeout> | null = null;
   private _postCloseTimer: ReturnType<typeof setTimeout> | null = null;
-  private _selectedAccount: AccountIdentity | undefined;
+  // One selected account per chain: a transaction signed on XRP must show
+  // while the UI displays the Ethereum account.
+  private _selectedAccounts: AccountIdentity[] = [];
   private _latestPendingTxs: PendingTransaction[] = [];
 
   constructor(
@@ -174,27 +173,23 @@ export class FloatingButtonController implements ReactiveController {
 
     this.contextSubscription = this.core.observeContext().subscribe((ctx) => {
       this.updateConnectionState();
-      this.handleSelectedAccountChange(getActiveSelectedAccount(ctx));
+      this.handleSelectedAccountsChange([...ctx.selectedAccounts.values()]);
       this.host.requestUpdate();
     });
   }
 
-  private handleSelectedAccountChange(
-    nextAccount: AccountIdentity | undefined,
-  ): void {
-    const previous = this._selectedAccount;
-    const identityChanged =
-      previous?.freshAddress !== nextAccount?.freshAddress ||
-      previous?.currencyId !== nextAccount?.currencyId;
+  private handleSelectedAccountsChange(nextAccounts: AccountIdentity[]): void {
+    const identity = (accounts: AccountIdentity[]) =>
+      accounts
+        .map(({ freshAddress, currencyId }) => `${currencyId}:${freshAddress}`)
+        .sort()
+        .join(",");
 
-    if (!identityChanged) return;
+    if (identity(nextAccounts) === identity(this._selectedAccounts)) return;
 
-    this._selectedAccount = nextAccount
-      ? {
-          freshAddress: nextAccount.freshAddress,
-          currencyId: nextAccount.currencyId,
-        }
-      : undefined;
+    this._selectedAccounts = nextAccounts.map(
+      ({ freshAddress, currencyId }) => ({ freshAddress, currencyId }),
+    );
 
     this._previousPendingCount = undefined;
     this._pendingIncreasedWhileModalOpen = false;
@@ -218,7 +213,7 @@ export class FloatingButtonController implements ReactiveController {
     const stillPending = new Set(txs.map((tx) => tx.hash));
     return previousTxs.filter(
       (tx) =>
-        belongsToAccount(tx, this._selectedAccount) &&
+        this.belongsToSelectedAccounts(tx) &&
         !stillPending.has(tx.hash) &&
         this.settledState(tx.hash) === "failed",
     ).length;
@@ -237,9 +232,14 @@ export class FloatingButtonController implements ReactiveController {
     return this.failedCount > 0 ? "failed" : "validated";
   }
 
+  private belongsToSelectedAccounts(tx: PendingTransaction): boolean {
+    return this._selectedAccounts.some((account) =>
+      belongsToAccount(tx, account),
+    );
+  }
+
   private countForSelectedAccount(txs: PendingTransaction[]): number {
-    return txs.filter((tx) => belongsToAccount(tx, this._selectedAccount))
-      .length;
+    return txs.filter((tx) => this.belongsToSelectedAccounts(tx)).length;
   }
 
   private subscribeToPendingTransactions() {

@@ -285,6 +285,41 @@ describe("FloatingButtonController", () => {
     });
   });
 
+  describe("pending transactions on several chains", () => {
+    const xrpAccount = { freshAddress: "rXrp111", currencyId: "ripple" };
+
+    it("counts a pending transaction of any selected account, not only the active one", () => {
+      contextSubject.next({
+        activeFamily: "ethereum",
+        selectedAccounts: new Map<string, unknown>([
+          ["ethereum", account1],
+          ["xrp", xrpAccount],
+        ]),
+      });
+      controller.hostConnected();
+
+      pendingTxSubject.next([
+        createPendingTx({
+          hash: "0xrp",
+          address: xrpAccount.freshAddress,
+          ledgerId: xrpAccount.currencyId,
+        }),
+      ]);
+
+      expect(controller.pendingTransactionCount).toBe(1);
+    });
+
+    it("still ignores a transaction of an account that is not selected", () => {
+      controller.hostConnected();
+
+      pendingTxSubject.next([
+        createPendingTx({ address: "rOther", ledgerId: "ripple" }),
+      ]);
+
+      expect(controller.pendingTransactionCount).toBe(0);
+    });
+  });
+
   describe("connection state (family-agnostic)", () => {
     it("is connected and shows the button for a solana-only account", () => {
       const solanaAccount = {
