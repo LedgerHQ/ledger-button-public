@@ -2,6 +2,7 @@ export type TooltipState = {
   dismissingContent: string | null;
   celebrationOpen: boolean;
   validatedCount: number;
+  failedCount: number;
   postCloseTooltipOpen: boolean;
   pendingCount: number;
   delayTooltipOpen: boolean;
@@ -12,6 +13,8 @@ export type TooltipI18n = {
   newTransactionPendingText: string;
   validatedOne: string;
   validatedOther: string;
+  failedOne: string;
+  failedOther: string;
 };
 
 function formatTemplate(template: string, count: number): string {
@@ -29,6 +32,11 @@ export function resolveTooltipContent(
   let content: string;
   if (state.dismissingContent) {
     content = state.dismissingContent;
+  } else if (state.celebrationOpen && state.failedCount > 0) {
+    content =
+      state.failedCount === 1
+        ? i18n.failedOne
+        : formatTemplate(i18n.failedOther, state.failedCount);
   } else if (state.celebrationOpen && state.validatedCount > 0) {
     content =
       state.validatedCount === 1

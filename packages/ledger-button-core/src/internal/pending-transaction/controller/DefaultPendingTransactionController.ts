@@ -102,11 +102,11 @@ export class DefaultPendingTransactionController
     return subject;
   }
 
-  private settleBroadcastTracking(hash: string): void {
+  private settleBroadcastTracking(hash: string, failed: boolean): void {
     const subject = this.broadcastTracking.get(hash);
     const current = subject?.value;
     if (!subject || !current) return;
-    subject.next({ ...current, state: "validated" });
+    subject.next({ ...current, state: failed ? "failed" : "validated" });
   }
 
   private startPollingWhenAccountAvailable(): void {
@@ -171,9 +171,9 @@ export class DefaultPendingTransactionController
     settledOutcomes: SettledPendingTransactionOutcome[],
   ): PendingTransaction[] {
     const settledHashes = new Set(settledOutcomes.map(({ hash }) => hash));
-    for (const hash of settledHashes) {
+    for (const { hash, failed } of settledOutcomes) {
       this.storageService.remove(hash);
-      this.settleBroadcastTracking(hash);
+      this.settleBroadcastTracking(hash, failed);
     }
     return pending.filter((tx) => settledHashes.has(tx.hash));
   }

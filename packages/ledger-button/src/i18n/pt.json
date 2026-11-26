@@ -14,7 +14,9 @@
       "pendingTransactionsHover": "Você tem {count} transações pendentes",
       "newTransactionPending": "Nova transação pendente",
       "transactionsValidatedOne": "1 transação foi validada",
-      "transactionsValidatedOther": "{count} transações foram validadas"
+      "transactionsValidatedOther": "{count} transações foram validadas",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Enviado",
@@ -285,6 +287,10 @@
       "validated": {
         "title": "Validada",
         "description": "A transação é validada na blockchain"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },

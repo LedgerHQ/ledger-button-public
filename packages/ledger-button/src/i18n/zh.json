@@ -14,7 +14,9 @@
       "pendingTransactionsHover": "您有 {count} 笔待处理的交易",
       "newTransactionPending": "新交易待处理",
       "transactionsValidatedOne": "1 笔交易已经过验证",
-      "transactionsValidatedOther": "{count} 笔交易已经过验证"
+      "transactionsValidatedOther": "{count} 笔交易已经过验证",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "已发送",
@@ -285,6 +287,10 @@
       "validated": {
         "title": "已验证",
         "description": "交易在区块链上已被验证"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },

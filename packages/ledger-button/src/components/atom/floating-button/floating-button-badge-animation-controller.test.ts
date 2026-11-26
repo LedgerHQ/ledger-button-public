@@ -89,6 +89,30 @@ describe("BadgeAnimationController", () => {
     });
   });
 
+  describe("failed celebration", () => {
+    it("ends on the failed variant when the celebration is a failure", async () => {
+      syncAndFlush(ctrl, { ...IDLE, hasPending: true });
+      await drainMicrotasks();
+
+      ctrl.sync(true, false, false, false, "failed");
+      ctrl.flush();
+      await drainMicrotasks();
+
+      expect(ctrl.isAnimating).toBe(false);
+      expect(ctrl.animatedVariant).toBe("failed");
+      expect(ctrl.resolvedBadgeVariant).toBe("failed");
+    });
+
+    it("exits from the failed variant when the celebration ends", () => {
+      ctrl.sync(true, false, false, false, "failed");
+      ctrl.flush();
+
+      syncAndFlush(ctrl, IDLE);
+
+      expect(ctrl.animatedVariant).toBe("failed");
+    });
+  });
+
   describe("celebration transitions", () => {
     it("should transition to validated when celebration starts", () => {
       syncAndFlush(ctrl, { ...IDLE, hasPending: true });

@@ -326,6 +326,30 @@ describe("DefaultPendingTransactionController", () => {
     });
   });
 
+  describe("broadcast tracking", () => {
+    it.each([
+      [false, "validated"],
+      [true, "failed"],
+    ] as const)(
+      "settles a transaction with failed=%s as %s",
+      async (failed, state) => {
+        const tx = createPendingTx({ hash: "0x111" });
+        mockCheckPendingStatus.execute.mockResolvedValue(
+          Right([{ hash: "0x111", failed }]),
+        );
+        const states: string[] = [];
+        controller
+          .observeBroadcastedTransaction("0x111")
+          .subscribe((tracking) => states.push(tracking.state));
+
+        controller.registerBroadcastedTransaction(tx);
+        await vi.advanceTimersByTimeAsync(10_000);
+
+        expect(states).toEqual(["processing", state]);
+      },
+    );
+  });
+
   describe("pending removal on confirmation", () => {
     it("should emit an empty pending list after confirmed transactions are removed from storage", async () => {
       const tx = createPendingTx({ hash: "0x111" });

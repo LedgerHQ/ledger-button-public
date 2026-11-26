@@ -14,7 +14,9 @@
       "pendingTransactionsHover": "{count}件のトランザクション保留中があります。",
       "newTransactionPending": "保留中の新規トランザクション",
       "transactionsValidatedOne": "1件のトランザクションを検証済みです",
-      "transactionsValidatedOther": "{count}件のトランザクションを検証済みです"
+      "transactionsValidatedOther": "{count}件のトランザクションを検証済みです",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "送付済み",
@@ -285,6 +287,10 @@
       "validated": {
         "title": "検証済み",
         "description": "トランザクションはブロックチェーン上で検証されます"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },

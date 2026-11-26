@@ -14,7 +14,9 @@
       "pendingTransactionsHover": "{count} bekleyen işleminiz var",
       "newTransactionPending": "Yeni işlem beklemede",
       "transactionsValidatedOne": "1 işlem doğrulandı",
-      "transactionsValidatedOther": "{count} işlem doğrulandı"
+      "transactionsValidatedOther": "{count} işlem doğrulandı",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Gönderildi",
@@ -285,6 +287,10 @@
       "validated": {
         "title": "Doğrulandı",
         "description": "İşlem blok zincirinde doğrulandı"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },

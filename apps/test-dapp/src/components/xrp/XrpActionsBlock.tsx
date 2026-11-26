@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 
-import { useXrplFee } from "./useXrplFee";
-import { DEFAULT_PAYMENT_SETTINGS, XrpAmountDialog } from "./XrpAmountDialog";
+import type { KnownXrpAccount } from "./useKnownXrpAccounts";
+import { XrpKnownAccountsPicker } from "./XrpKnownAccountsPicker";
 import { type PaymentValues } from "./xrpPayment";
 
 const INPUT_CLASS =
@@ -12,8 +12,9 @@ const INPUT_CLASS =
 
 interface XrpActionsBlockProps {
   address: string | null;
-  network: string | null;
   isBusy: boolean;
+  knownAccounts: KnownXrpAccount[];
+  onRefreshAccounts: () => void;
   onSign: (values: PaymentValues) => void;
   onSignMessage: (message: string) => void;
   onSignAndSubmit: (values: PaymentValues) => void;
@@ -21,22 +22,20 @@ interface XrpActionsBlockProps {
 
 export function XrpActionsBlock({
   address,
-  network,
   isBusy,
+  knownAccounts,
+  onRefreshAccounts,
   onSign,
   onSignMessage,
   onSignAndSubmit,
 }: XrpActionsBlockProps) {
   const [destination, setDestination] = useState("");
-  const [settings, setSettings] = useState(DEFAULT_PAYMENT_SETTINGS);
-  const { amountDrops, feeDrops } = settings;
-  const nodeFee = useXrplFee(network, feeDrops !== "");
+  const [amountDrops, setAmountDrops] = useState("1");
   const [message, setMessage] = useState("Hello from Ledger Button");
 
   const values: PaymentValues = {
     destination: destination.trim(),
     amountDrops,
-    feeDrops: feeDrops || undefined,
   };
   const disabled = !address || isBusy;
   // XRPL rejects a Payment to its own sender with temREDUNDANT.
@@ -57,6 +56,12 @@ export function XrpActionsBlock({
           placeholder="r..."
           onChange={(event) => setDestination(event.target.value)}
         />
+        <XrpKnownAccountsPicker
+          accounts={knownAccounts}
+          selected={destination.trim()}
+          onPick={setDestination}
+          onRefresh={onRefreshAccounts}
+        />
         {isOwnAddress && (
           <p className="body-2 text-error mt-4">
             The destination must differ from your own address: XRPL rejects a
@@ -64,45 +69,17 @@ export function XrpActionsBlock({
           </p>
         )}
 
-        <p className="body-2 text-muted mt-12">
-          Amount:{" "}
-          <span className="text-base">
-            {amountDrops} {amountDrops === "1" ? "drop" : "drops"}
-          </span>
-          {" · "}Fee:{" "}
-          <span className="text-base">
-            {feeDrops ? `${feeDrops} drops` : "auto"}
-          </span>
-          {feeDrops && nodeFee.available && (
-            <>
-              {" · "}Node fee:{" "}
-              <span className="text-base">
-                {nodeFee.fee ? `${nodeFee.fee.openLedgerFee} drops` : "…"}
-              </span>
-              {!nodeFee.loading && (
-                <span className="text-muted">
-                  {" "}
-                  · refreshing in {nodeFee.secondsLeft}s
-                </span>
-              )}{" "}
-              (
-              <button
-                type="button"
-                className="text-muted underline"
-                disabled={nodeFee.loading}
-                onClick={() => void nodeFee.refresh()}
-              >
-                {nodeFee.loading ? "refreshing…" : "refresh now"}
-              </button>
-              )
-              {nodeFee.error && (
-                <span className="text-error"> ({nodeFee.error})</span>
-              )}
-            </>
-          )}
-        </p>
+        <label className="body-2 text-muted mt-12 mb-4 block">
+          Amount (drops, 1 XRP = 1,000,000)
+        </label>
+        <input
+          className={INPUT_CLASS}
+          value={amountDrops}
+          inputMode="numeric"
+          onChange={(event) => setAmountDrops(event.target.value)}
+        />
 
-        <div className="mt-16 flex items-center gap-12">
+        <div className="mt-16 flex gap-12">
           <Button
             appearance="accent"
             size="md"
@@ -119,11 +96,6 @@ export function XrpActionsBlock({
           >
             Sign &amp; submit
           </Button>
-          <XrpAmountDialog
-            settings={settings}
-            disabled={isBusy}
-            onChange={setSettings}
-          />
         </div>
       </div>
 

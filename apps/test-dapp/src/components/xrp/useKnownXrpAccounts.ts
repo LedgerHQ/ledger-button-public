@@ -1,0 +1,132 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { XrpAccountInfo } from "@ledgerhq/ledger-wallet-provider-xrp";
+
+import { useProviders } from "../../hooks/useProviders";
+
+const STORAGE_KEY = "test-dapp:xrp-known-accounts";
+const DROPS_PER_XRP = 1_000_000;
+
+export type KnownXrpAccount = {
+  address: string;
+  balance?: string;
+};
+
+type StoredAccount = { address: string; network: string };
+
+function readStored(): StoredAccount[] {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function writeStored(accounts: StoredAccount[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+  } catch {
+    // Private mode or blocked storage: the list just won't persist.
+  }
+}
+
+// Same backend as the SDK (see Config.getBackendUrl in ledger-button-core).
+function backendUrl(environment: string): string {
+  return environment === "staging"
+    ? "https://ledgerb.api.ledger-test.com"
+    : "https://ledgerb.api.ledger.com";
+}
+
+async function fetchBalance(
+  url: string,
+  apiKey: string,
+  network: string,
+  address: string,
+): Promise<string> {
+  const response = await fetch(`${url}/broadcast`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Ledger-client-origin": apiKey,
+      "X-Ledger-Domain": "ledger-button-domain",
+    },
+    body: JSON.stringify({
+      blockchain: { name: "xrp", chainId: network },
+      rpc: {
+        method: "account_info",
+        params: [{ account: address, ledger_index: "current" }],
+      },
+    }),
+  });
+  if (!response.ok) return "unavailable";
+  const { result } = await response.json();
+  if (result?.error === "actNotFound") return "not activated";
+  const drops = Number(result?.account_data?.Balance);
+  return Number.isFinite(drops)
+    ? `${drops / DROPS_PER_XRP} XRP`
+    : "unavailable";
+}
+
+// Accounts selected in Ledger Button at least once, on the current network.
+export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
+  const { config } = useProviders();
+  const [stored, setStored] = useState<StoredAccount[]>([]);
+  const [balances, setBalances] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const known = readStored();
+    const isNew =
+      account &&
+      !known.some(
+        (entry) =>
+          entry.address === account.address &&
+          entry.network === account.network,
+      );
+    const next = isNew
+      ? [...known, { address: account.address, network: account.network }]
+      : known;
+    if (isNew) writeStored(next);
+    setStored(next);
+  }, [account]);
+
+  const others = useMemo(
+    () =>
+      stored.filter(
+        (entry) =>
+          account !== null &&
+          entry.network === account.network &&
+          entry.address !== account.address,
+      ),
+    [stored, account],
+  );
+
+  const refresh = useCallback(async () => {
+    if (!account) return;
+    const url = backendUrl(config.environment);
+    const entries = await Promise.all(
+      others.map(async ({ address }) => {
+        try {
+          return [
+            address,
+            await fetchBalance(url, config.apiKey, account.network, address),
+          ] as const;
+        } catch {
+          return [address, "unavailable"] as const;
+        }
+      }),
+    );
+    setBalances(Object.fromEntries(entries));
+  }, [others, account, config.environment, config.apiKey]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const accounts: KnownXrpAccount[] = others.map(({ address }) => ({
+    address,
+    balance: balances[address],
+  }));
+
+  return { accounts, refresh };
+}

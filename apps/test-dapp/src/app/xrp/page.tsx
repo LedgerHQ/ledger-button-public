@@ -19,8 +19,11 @@ import {
   buildPayment,
   formatXrpNetwork,
   type PaymentValues,
+  withQueuedSubmit,
   XrpActionsBlock,
+  XrpMockedPaymentBlock,
 } from "../../components/xrp";
+import { useKnownXrpAccounts } from "../../components/xrp/useKnownXrpAccounts";
 import { useProviders } from "../../hooks/useProviders";
 
 const REQUEST_PROVIDER_EVENT = "ledger-xrpl:requestProvider";
@@ -57,6 +60,8 @@ export default function XrpPage() {
   const address = account?.address ?? null;
   const [isBusy, setIsBusy] = useState(false);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  const { accounts: knownAccounts, refresh: refreshKnownAccounts } =
+    useKnownXrpAccounts(account);
 
   const log = useCallback(
     (kind: ActivityEntry["kind"], label: string, data?: unknown) => {
@@ -180,6 +185,26 @@ export default function XrpPage() {
     [provider, address, run, log],
   );
 
+  const handleSignAndSubmitQueued = useCallback(
+    (values: PaymentValues) => {
+      if (!provider || !address) return;
+      void run("signAndSubmit (mocked terQUEUED)", async () => {
+        const tx = buildPayment(values);
+        log(
+          "info",
+          "Payment to sign and submit (submit mocked as terQUEUED)",
+          tx,
+        );
+        return withQueuedSubmit(
+          () => provider.provider.signAndSubmit(tx),
+          (realResult) =>
+            log("info", "Submit answer mocked as terQUEUED", { realResult }),
+        );
+      });
+    },
+    [provider, address, run, log],
+  );
+
   return (
     <div className="bg-canvas min-h-full p-24">
       <div className="mx-auto flex max-w-[1440px] gap-24">
@@ -249,11 +274,20 @@ export default function XrpPage() {
 
             <XrpActionsBlock
               address={address}
-              network={account?.network ?? null}
               isBusy={isBusy}
+              knownAccounts={knownAccounts}
+              onRefreshAccounts={() => void refreshKnownAccounts()}
               onSign={handleSign}
               onSignMessage={handleSignMessage}
               onSignAndSubmit={handleSignAndSubmit}
+            />
+
+            <XrpMockedPaymentBlock
+              address={address}
+              isBusy={isBusy}
+              knownAccounts={knownAccounts}
+              onRefreshAccounts={() => void refreshKnownAccounts()}
+              onSignAndSubmitQueued={handleSignAndSubmitQueued}
             />
           </div>
         </div>

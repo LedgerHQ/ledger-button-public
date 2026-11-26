@@ -14,7 +14,9 @@
       "pendingTransactionsHover": "คุณมี {count} ธุรกรรมที่ค้างอยู่",
       "newTransactionPending": "ธุรกรรมใหม่กำลังรอดำเนินการ",
       "transactionsValidatedOne": "ธุรกรรม 1 รายการได้รับการตรวจสอบแล้ว",
-      "transactionsValidatedOther": "{count} ธุรกรรมได้รับการตรวจสอบแล้ว"
+      "transactionsValidatedOther": "{count} ธุรกรรมได้รับการตรวจสอบแล้ว",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "ส่งแล้ว",
@@ -285,6 +287,10 @@
       "validated": {
         "title": "ยืนยันแล้ว",
         "description": "ธุรกรรมได้รับการตรวจสอบบนบล็อกเชนแล้ว"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },

@@ -174,6 +174,7 @@ export class LedgerFloatingButton extends LitElement {
         this.controller.hasPending,
         this.controller.postClosePendingTooltipOpen,
         this.controller.modalIsOpen,
+        this.controller.celebrationVariant,
       );
     }
   }
@@ -245,6 +246,7 @@ export class LedgerFloatingButton extends LitElement {
           dismissingContent: this.controller.dismissingTooltipContent,
           celebrationOpen: this.controller.validatedCelebrationOpen,
           validatedCount: this.controller.validatedCount,
+          failedCount: this.controller.failedCount,
           postCloseTooltipOpen: this.controller.postClosePendingTooltipOpen,
           pendingCount: this.controller.pendingTransactionCount,
           delayTooltipOpen: this.badgeAnimCtrl?.delayTooltipOpen ?? false,
@@ -261,6 +263,10 @@ export class LedgerFloatingButton extends LitElement {
           validatedOther:
             i18n?.transactionsValidatedOther ??
             "{count} transactions have been validated",
+          failedOne: i18n?.transactionsFailedOne ?? "1 transaction has failed",
+          failedOther:
+            i18n?.transactionsFailedOther ??
+            "{count} transactions have failed",
         },
       );
 
