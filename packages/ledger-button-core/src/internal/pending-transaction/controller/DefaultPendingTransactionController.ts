@@ -24,7 +24,7 @@ import {
 import { type HydratePendingTransactionsWithFiatUseCase } from "../use-case/HydratePendingTransactionsWithFiatUseCase";
 import { type PendingTransactionController } from "./PendingTransactionController";
 
-const POLLING_INTERVAL_MS = 10_000;
+export const POLLING_INTERVAL_MS = 5_000;
 
 @injectable()
 export class DefaultPendingTransactionController
