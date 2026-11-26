@@ -21,7 +21,6 @@ import {
   type PaymentValues,
   withQueuedSubmit,
   XrpActionsBlock,
-  XrpMockedPaymentBlock,
 } from "../../components/xrp";
 import { useKnownXrpAccounts } from "../../components/xrp/useKnownXrpAccounts";
 import { useProviders } from "../../hooks/useProviders";
@@ -60,8 +59,7 @@ export default function XrpPage() {
   const address = account?.address ?? null;
   const [isBusy, setIsBusy] = useState(false);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
-  const { accounts: knownAccounts, refresh: refreshKnownAccounts } =
-    useKnownXrpAccounts(account);
+  const { accounts: knownAccounts } = useKnownXrpAccounts(account);
 
   const log = useCallback(
     (kind: ActivityEntry["kind"], label: string, data?: unknown) => {
@@ -185,10 +183,10 @@ export default function XrpPage() {
     [provider, address, run, log],
   );
 
-  const handleSignAndSubmitQueued = useCallback(
+  const handleSignAndSubmitFailed = useCallback(
     (values: PaymentValues) => {
       if (!provider || !address) return;
-      void run("signAndSubmit (mocked terQUEUED)", async () => {
+      void run("signAndSubmit (failed, mocked terQUEUED)", async () => {
         const tx = buildPayment(values);
         log(
           "info",
@@ -276,18 +274,10 @@ export default function XrpPage() {
               address={address}
               isBusy={isBusy}
               knownAccounts={knownAccounts}
-              onRefreshAccounts={() => void refreshKnownAccounts()}
               onSign={handleSign}
               onSignMessage={handleSignMessage}
               onSignAndSubmit={handleSignAndSubmit}
-            />
-
-            <XrpMockedPaymentBlock
-              address={address}
-              isBusy={isBusy}
-              knownAccounts={knownAccounts}
-              onRefreshAccounts={() => void refreshKnownAccounts()}
-              onSignAndSubmitQueued={handleSignAndSubmitQueued}
+              onSignAndSubmitFailed={handleSignAndSubmitFailed}
             />
           </div>
         </div>

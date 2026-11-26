@@ -8,7 +8,6 @@ interface XrpKnownAccountsPickerProps {
   accounts: KnownXrpAccount[];
   selected: string;
   onPick: (address: string) => void;
-  onRefresh: () => void;
 }
 
 function shorten(address: string): string {
@@ -19,7 +18,6 @@ export function XrpKnownAccountsPicker({
   accounts,
   selected,
   onPick,
-  onRefresh,
 }: XrpKnownAccountsPickerProps) {
   if (accounts.length === 0) {
     return (
@@ -34,20 +32,13 @@ export function XrpKnownAccountsPicker({
       {accounts.map(({ address, balance }) => (
         <Button
           key={address}
-          appearance={address === selected ? "accent" : "gray"}
+          appearance={address === selected ? "gray" : "transparent"}
           size="sm"
           onClick={() => onPick(address)}
         >
           {shorten(address)} · {balance ?? "…"}
         </Button>
       ))}
-      <button
-        type="button"
-        className="body-2 text-muted underline"
-        onClick={onRefresh}
-      >
-        refresh
-      </button>
     </div>
   );
 }

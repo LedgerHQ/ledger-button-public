@@ -7,6 +7,10 @@ import type { KnownXrpAccount } from "./useKnownXrpAccounts";
 import { XrpKnownAccountsPicker } from "./XrpKnownAccountsPicker";
 import { type PaymentValues } from "./xrpPayment";
 
+// 99,999,999,999 XRP: valid (under the 100B XRP cap) but held by no one, so
+// the ledger applies it as tecUNFUNDED_PAYMENT.
+const FAILED_AMOUNT_DROPS = "99999999999000000";
+
 const INPUT_CLASS =
   "border border-muted rounded-lg bg-canvas px-12 py-8 body-2 text-base w-full font-mono";
 
@@ -14,20 +18,20 @@ interface XrpActionsBlockProps {
   address: string | null;
   isBusy: boolean;
   knownAccounts: KnownXrpAccount[];
-  onRefreshAccounts: () => void;
   onSign: (values: PaymentValues) => void;
   onSignMessage: (message: string) => void;
   onSignAndSubmit: (values: PaymentValues) => void;
+  onSignAndSubmitFailed: (values: PaymentValues) => void;
 }
 
 export function XrpActionsBlock({
   address,
   isBusy,
   knownAccounts,
-  onRefreshAccounts,
   onSign,
   onSignMessage,
   onSignAndSubmit,
+  onSignAndSubmitFailed,
 }: XrpActionsBlockProps) {
   const [destination, setDestination] = useState("");
   const [amountDrops, setAmountDrops] = useState("1");
@@ -60,7 +64,6 @@ export function XrpActionsBlock({
           accounts={knownAccounts}
           selected={destination.trim()}
           onPick={setDestination}
-          onRefresh={onRefreshAccounts}
         />
         {isOwnAddress && (
           <p className="body-2 text-error mt-4">
@@ -89,14 +92,31 @@ export function XrpActionsBlock({
             Sign
           </Button>
           <Button
-            appearance="red"
+            appearance="accent"
             size="md"
             disabled={paymentDisabled}
             onClick={() => onSignAndSubmit(values)}
           >
             Sign &amp; submit
           </Button>
+          <Button
+            appearance="red"
+            size="md"
+            disabled={paymentDisabled}
+            onClick={() =>
+              onSignAndSubmitFailed({
+                destination: values.destination,
+                amountDrops: FAILED_AMOUNT_DROPS,
+              })
+            }
+          >
+            Sign &amp; submit (failed)
+          </Button>
         </div>
+        <p className="body-2 text-muted mt-12">
+          &quot;Sign &amp; submit (failed)&quot; tests a tecUNFUNDED_PAYMENT
+          response by sending 99,999,999,999 XRP - do at your own risk.
+        </p>
       </div>
 
       <div className="border-muted bg-canvas rounded-lg border p-20">

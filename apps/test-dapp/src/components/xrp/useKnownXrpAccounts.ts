@@ -128,5 +128,5 @@ export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
     balance: balances[address],
   }));
 
-  return { accounts, refresh };
+  return { accounts };
 }
