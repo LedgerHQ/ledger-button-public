@@ -1,20 +1,13 @@
 import type {
   BlockchainNetwork,
-  BroadcastedTransactionResult,
   BroadcastResponse,
   CoreFacade,
   ProviderAccount,
   ProviderLogger,
-  SignFlowStatus,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import { isBroadcastedTransactionResult } from "@ledgerhq/ledger-wallet-provider-core";
-import { catchError, from, map, type Observable, of, switchMap } from "rxjs";
 
-import {
-  type XrpApiError,
-  XrpNotConnectedError,
-  XrpSubmitFailedError,
-} from "./model/XrpApiError";
+import { XrpNotConnectedError } from "./model/XrpApiError";
 import {
   isSignedXrpTransactionResult,
   type SignedXrpTransactionResult,
@@ -23,15 +16,14 @@ import type {
   SignedXrpTransaction,
   XrpTransaction,
 } from "./model/XrpTransaction";
+import type { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
 import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
 import { runSignFlow } from "./utils/runSignFlow";
 import { autofillTransaction } from "./utils/xrpAutofill";
-import { assertSubmitAccepted } from "./utils/xrpSubmitResult";
 import {
   assembleSignedTransaction,
   getXrpDestination,
   getXrpDropsAmount,
-  serializeForDevice,
   withSigningFields,
 } from "./utils/xrpTransaction";
 import { findXrpNetworkByCurrencyId, XRP_FAMILY } from "./utils/xrpUtils";
@@ -52,6 +44,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
   constructor(
     private readonly core: CoreFacade,
     private readonly signXrp: SignXrpTransaction,
+    private readonly signAndSubmitXrp: SignAndSubmitXrpTransaction,
     private readonly networks: readonly BlockchainNetwork[],
   ) {
     this.logger = this.core.getLogger("[XrpWalletProvider]");
@@ -115,26 +108,22 @@ export class XrpWalletProvider implements LedgerXrpApi {
 
   async signAndSubmit(tx: XrpTransaction): Promise<{ hash: string }> {
     return this.reportErrors(async () => {
-      const { account, filled } = await this.prepare(structuredClone(tx));
+      const unsigned = structuredClone(tx);
+      const account = await this.resolveAccount();
+      this.assertSenderIsSelectedAccount(unsigned, account);
       const { hash, rawTransaction } = await runSignFlow({
         core: this.core,
         logger: this.logger,
-        trackingValue: getXrpDropsAmount(filled),
-        runUseCase: () =>
-          this.signXrp
-            .execute(filled, account)
-            .pipe(
-              switchMap((status) =>
-                status.status === "success" &&
-                isSignedXrpTransactionResult(status.data)
-                  ? this.assembleAndSubmit(filled, account, status.data)
-                  : of(status),
-              ),
-            ),
+        trackingValue: getXrpDropsAmount(unsigned),
+        runUseCase: this.signAndSubmitXrp.execute(
+          unsigned,
+          account,
+          this.getNetworkId(account),
+        ),
         mapResult: (data) =>
           isBroadcastedTransactionResult(data) ? data : undefined,
       });
-      this.trackCompletion(hash, rawTransaction, filled);
+      this.trackCompletion(hash, rawTransaction, unsigned);
       return { hash };
     });
   }
@@ -173,62 +162,6 @@ export class XrpWalletProvider implements LedgerXrpApi {
       signingPubKey,
     );
     return assembleSignedTransaction(unsigned, xrpSignature);
-  }
-
-  private assembleAndSubmit(
-    filled: XrpTransaction,
-    account: ProviderAccount,
-    result: SignedXrpTransactionResult,
-  ): Observable<SignFlowStatus> {
-    const submitted = async (): Promise<BroadcastedTransactionResult> => {
-      const unsigned = withSigningFields(
-        filled,
-        account.freshAddress,
-        result.signingPubKey,
-      );
-      const signed = await assembleSignedTransaction(
-        unsigned,
-        result.xrpSignature,
-      );
-      await this.submit(account, signed);
-      return {
-        hash: signed.hash,
-        rawTransaction: serializeForDevice(unsigned),
-        signedRawTransaction: signed.tx_blob,
-      };
-    };
-    return from(submitted()).pipe(
-      map((data): SignFlowStatus => ({
-        signType: "transaction",
-        status: "success",
-        data,
-      })),
-      catchError((error: unknown) =>
-        of<SignFlowStatus>({ signType: "transaction", status: "error", error }),
-      ),
-    );
-  }
-
-  /** Rejects unless the node accepted or queued the transaction. */
-  private async submit(
-    account: ProviderAccount,
-    signed: SignedXrpTransaction,
-  ): Promise<void> {
-    const response = await this.requestXrpl(account, "submit", {
-      tx_blob: signed.tx_blob,
-    }).catch((error: unknown) => {
-      throw XrpSubmitFailedError.requestFailed(error);
-    });
-    try {
-      assertSubmitAccepted(response, signed.hash);
-    } catch (error) {
-      this.logger.warn("XRPL submit rejected", {
-        hash: signed.hash,
-        engineResult: (error as XrpApiError).engineResult,
-        error,
-      });
-      throw error;
-    }
   }
 
   private requestXrpl(
