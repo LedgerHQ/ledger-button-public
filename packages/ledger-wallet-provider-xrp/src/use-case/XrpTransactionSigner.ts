@@ -22,6 +22,7 @@ import { autofillTransaction, type XrplRequest } from "../utils/xrpAutofill";
 import { assertSubmitAccepted } from "../utils/xrpSubmitResult";
 import {
   assembleSignedTransaction,
+  getXrpDestination,
   serializeForDevice,
   withSigningFields,
 } from "../utils/xrpTransaction";
@@ -72,11 +73,11 @@ export class XrpTransactionSigner {
       tx,
       account,
       networkId,
-      async (signed, unsigned, request) => ({
-        signType: "transaction",
-        status: "success",
-        data: await this.submit(signed, unsigned, request),
-      }),
+      async (signed, unsigned, request) => {
+        const data = await this.submit(signed, unsigned, request);
+        this.trackCompletion(data, unsigned);
+        return { signType: "transaction", status: "success", data };
+      },
     );
   }
 
@@ -186,5 +187,24 @@ export class XrpTransactionSigner {
       rawTransaction: serializeForDevice(unsigned),
       signedRawTransaction: signed.tx_blob,
     };
+  }
+
+  // Completion and invoicing event. Never throws: the transaction is sent.
+  private trackCompletion(
+    { hash, rawTransaction }: BroadcastedTransactionResult,
+    unsigned: XrpTransaction,
+  ): void {
+    try {
+      this.core.trackTransactionCompleted({
+        family: XRP_FAMILY,
+        transactionHash: hash,
+        unsignedTransaction: rawTransaction,
+        recipientAddress: getXrpDestination(unsigned),
+      });
+    } catch (error) {
+      this.logger.warn("Could not track the XRP transaction submission", {
+        error,
+      });
+    }
   }
 }

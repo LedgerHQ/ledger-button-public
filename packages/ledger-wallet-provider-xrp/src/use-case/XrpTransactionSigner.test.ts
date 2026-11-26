@@ -70,7 +70,7 @@ const run = (attempt: () => Observable<SignFlowStatus>) =>
 
 describe("XrpTransactionSigner", () => {
   it("signs the autofilled transaction and ends with the broadcast result", async () => {
-    const { useCase, signXrp } = setup();
+    const { useCase, signXrp, core } = setup();
 
     const statuses = await run(
       useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
@@ -88,6 +88,12 @@ describe("XrpTransactionSigner", () => {
       status: "success",
       data: { hash: expect.stringMatching(/^[0-9A-F]{64}$/) },
     });
+    expect(core.trackTransactionCompleted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        family: "xrp",
+        recipientAddress: PAYMENT.Destination,
+      }),
+    );
   });
 
   it("autofills again on retry, with a fresh fee and deadline but the first Sequence", async () => {
@@ -182,5 +188,6 @@ describe("XrpTransactionSigner", () => {
       expect.objectContaining({ method: "submit" }),
       expect.anything(),
     );
+    expect(core.trackTransactionCompleted).not.toHaveBeenCalled();
   });
 });

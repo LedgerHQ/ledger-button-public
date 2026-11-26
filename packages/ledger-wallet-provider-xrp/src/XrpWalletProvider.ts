@@ -14,7 +14,7 @@ import type {
 } from "./model/XrpTransaction";
 import type { XrpTransactionSigner } from "./use-case/XrpTransactionSigner";
 import { runSignFlow } from "./utils/runSignFlow";
-import { getXrpDestination, getXrpDropsAmount } from "./utils/xrpTransaction";
+import { getXrpDropsAmount } from "./utils/xrpTransaction";
 import { findXrpNetworkByCurrencyId, XRP_FAMILY } from "./utils/xrpUtils";
 import type {
   LedgerXrpApi,
@@ -106,7 +106,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
       const unsigned = structuredClone(tx);
       const account = await this.resolveAccount();
       this.assertSenderIsSelectedAccount(unsigned, account);
-      const { hash, rawTransaction } = await runSignFlow({
+      const { hash } = await runSignFlow({
         core: this.core,
         logger: this.logger,
         trackingValue: getXrpDropsAmount(unsigned),
@@ -118,7 +118,6 @@ export class XrpWalletProvider implements LedgerXrpApi {
         mapResult: (data) =>
           isBroadcastedTransactionResult(data) ? data : undefined,
       });
-      this.trackCompletion(hash, rawTransaction, unsigned);
       return { hash };
     });
   }
@@ -131,29 +130,6 @@ export class XrpWalletProvider implements LedgerXrpApi {
 
   off(event: XrpApiEvent, listener: XrpApiListener): void {
     this.listeners.get(event)?.delete(listener);
-  }
-
-  /**
-   * Sends the completion and invoicing event; the sign flow already registered
-   * the pending transaction. Never throws: the transaction is already submitted.
-   */
-  private trackCompletion(
-    hash: string,
-    unsignedTransaction: Uint8Array,
-    tx: XrpTransaction,
-  ): void {
-    try {
-      this.core.trackTransactionCompleted({
-        family: XRP_FAMILY,
-        transactionHash: hash,
-        unsignedTransaction,
-        recipientAddress: getXrpDestination(tx),
-      });
-    } catch (error) {
-      this.logger.warn("Could not track the XRP transaction submission", {
-        error,
-      });
-    }
   }
 
   private async resolveAccount(): Promise<ProviderAccount> {
