@@ -8,10 +8,22 @@ import { useProviders } from "../../hooks/useProviders";
 const STORAGE_KEY = "test-dapp:xrp-known-accounts";
 const DROPS_PER_XRP = 1_000_000;
 
+// Drops, or why there is no balance.
+export type XrpBalance = number | "not activated" | "unavailable";
+
 export type KnownXrpAccount = {
   address: string;
-  balance?: string;
+  balance?: XrpBalance;
 };
+
+export function formatXrpBalance(
+  balance: XrpBalance | undefined,
+  decimals: number,
+): string {
+  if (balance === undefined) return "…";
+  if (typeof balance === "string") return balance;
+  return `${(balance / DROPS_PER_XRP).toFixed(decimals)} XRP`;
+}
 
 type StoredAccount = { address: string; network: string };
 
@@ -43,7 +55,7 @@ async function fetchBalance(
   apiKey: string,
   network: string,
   address: string,
-): Promise<string> {
+): Promise<XrpBalance> {
   const response = await fetch(`${url}/broadcast`, {
     method: "POST",
     headers: {
@@ -63,16 +75,14 @@ async function fetchBalance(
   const { result } = await response.json();
   if (result?.error === "actNotFound") return "not activated";
   const drops = Number(result?.account_data?.Balance);
-  return Number.isFinite(drops)
-    ? `${drops / DROPS_PER_XRP} XRP`
-    : "unavailable";
+  return Number.isFinite(drops) ? drops : "unavailable";
 }
 
 // Accounts selected in Ledger Button at least once, on the current network.
 export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
   const { config } = useProviders();
   const [stored, setStored] = useState<StoredAccount[]>([]);
-  const [balances, setBalances] = useState<Record<string, string>>({});
+  const [balances, setBalances] = useState<Record<string, XrpBalance>>({});
 
   useEffect(() => {
     const known = readStored();
@@ -104,15 +114,16 @@ export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
   const refresh = useCallback(async () => {
     if (!account) return;
     const url = backendUrl(config.environment);
+    const addresses = [account.address, ...others.map((o) => o.address)];
     const entries = await Promise.all(
-      others.map(async ({ address }) => {
+      addresses.map(async (address) => {
         try {
           return [
             address,
             await fetchBalance(url, config.apiKey, account.network, address),
           ] as const;
         } catch {
-          return [address, "unavailable"] as const;
+          return [address, "unavailable" as const] as const;
         }
       }),
     );
@@ -128,5 +139,8 @@ export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
     balance: balances[address],
   }));
 
-  return { accounts };
+  return {
+    accounts,
+    ownBalance: account ? balances[account.address] : undefined,
+  };
 }

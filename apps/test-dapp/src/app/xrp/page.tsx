@@ -19,10 +19,12 @@ import {
   buildPayment,
   formatXrpNetwork,
   type PaymentValues,
-  withQueuedSubmit,
   XrpActionsBlock,
 } from "../../components/xrp";
-import { useKnownXrpAccounts } from "../../components/xrp/useKnownXrpAccounts";
+import {
+  formatXrpBalance,
+  useKnownXrpAccounts,
+} from "../../components/xrp/useKnownXrpAccounts";
 import { useProviders } from "../../hooks/useProviders";
 
 const REQUEST_PROVIDER_EVENT = "ledger-xrpl:requestProvider";
@@ -59,7 +61,7 @@ export default function XrpPage() {
   const address = account?.address ?? null;
   const [isBusy, setIsBusy] = useState(false);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
-  const { accounts: knownAccounts } = useKnownXrpAccounts(account);
+  const { accounts: knownAccounts, ownBalance } = useKnownXrpAccounts(account);
 
   const log = useCallback(
     (kind: ActivityEntry["kind"], label: string, data?: unknown) => {
@@ -183,26 +185,6 @@ export default function XrpPage() {
     [provider, address, run, log],
   );
 
-  const handleSignAndSubmitFailed = useCallback(
-    (values: PaymentValues) => {
-      if (!provider || !address) return;
-      void run("signAndSubmit (failed, mocked terQUEUED)", async () => {
-        const tx = buildPayment(values);
-        log(
-          "info",
-          "Payment to sign and submit (submit mocked as terQUEUED)",
-          tx,
-        );
-        return withQueuedSubmit(
-          () => provider.provider.signAndSubmit(tx),
-          (realResult) =>
-            log("info", "Submit answer mocked as terQUEUED", { realResult }),
-        );
-      });
-    },
-    [provider, address, run, log],
-  );
-
   return (
     <div className="bg-canvas min-h-full p-24">
       <div className="mx-auto flex max-w-[1440px] gap-24">
@@ -242,6 +224,14 @@ export default function XrpPage() {
                     </div>
                     <div className="shrink-0">
                       <span className="body-2 text-muted mb-4 block">
+                        Balance
+                      </span>
+                      <span className="body-2-semi-bold block text-base">
+                        {formatXrpBalance(ownBalance, 3)}
+                      </span>
+                    </div>
+                    <div className="shrink-0">
+                      <span className="body-2 text-muted mb-4 block">
                         Network
                       </span>
                       <span className="body-2-semi-bold block text-base">
@@ -277,7 +267,6 @@ export default function XrpPage() {
               onSign={handleSign}
               onSignMessage={handleSignMessage}
               onSignAndSubmit={handleSignAndSubmit}
-              onSignAndSubmitFailed={handleSignAndSubmitFailed}
             />
           </div>
         </div>

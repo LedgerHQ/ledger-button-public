@@ -21,7 +21,6 @@ interface XrpActionsBlockProps {
   onSign: (values: PaymentValues) => void;
   onSignMessage: (message: string) => void;
   onSignAndSubmit: (values: PaymentValues) => void;
-  onSignAndSubmitFailed: (values: PaymentValues) => void;
 }
 
 export function XrpActionsBlock({
@@ -31,7 +30,6 @@ export function XrpActionsBlock({
   onSign,
   onSignMessage,
   onSignAndSubmit,
-  onSignAndSubmitFailed,
 }: XrpActionsBlockProps) {
   const [destination, setDestination] = useState("");
   const [amountDrops, setAmountDrops] = useState("1");
@@ -104,7 +102,7 @@ export function XrpActionsBlock({
             size="md"
             disabled={paymentDisabled}
             onClick={() =>
-              onSignAndSubmitFailed({
+              onSignAndSubmit({
                 destination: values.destination,
                 amountDrops: FAILED_AMOUNT_DROPS,
               })

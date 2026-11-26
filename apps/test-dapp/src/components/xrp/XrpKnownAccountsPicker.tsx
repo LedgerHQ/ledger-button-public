@@ -2,7 +2,7 @@
 
 import { Button } from "@ledgerhq/lumen-ui-react";
 
-import type { KnownXrpAccount } from "./useKnownXrpAccounts";
+import { formatXrpBalance, type KnownXrpAccount } from "./useKnownXrpAccounts";
 
 interface XrpKnownAccountsPickerProps {
   accounts: KnownXrpAccount[];
@@ -36,7 +36,7 @@ export function XrpKnownAccountsPicker({
           size="sm"
           onClick={() => onPick(address)}
         >
-          {shorten(address)} · {balance ?? "…"}
+          {shorten(address)} · {formatXrpBalance(balance, 1)}
         </Button>
       ))}
     </div>
