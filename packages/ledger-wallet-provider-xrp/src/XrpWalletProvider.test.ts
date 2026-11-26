@@ -14,8 +14,8 @@ import {
 } from "./__mocks__/coreFacadeMock";
 import { XrpApiError } from "./model/XrpApiError";
 import type { XrpTransaction } from "./model/XrpTransaction";
-import { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
 import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
+import { XrpTransactionSigner } from "./use-case/XrpTransactionSigner";
 import { runSignFlow } from "./utils/runSignFlow";
 import { serializeForDevice } from "./utils/xrpTransaction";
 import { XrpWalletProvider } from "./XrpWalletProvider";
@@ -39,11 +39,49 @@ function createApi(
   const core = createMockCoreFacade({
     requestAccount: vi.fn().mockResolvedValue(requestedAccount),
   });
+  const api = new XrpWalletProvider(core, {} as XrpTransactionSigner, networks);
+  return { api, core };
+}
+
+/**
+ * The device signs, and the mocked flow runs the signer like the real one:
+ * resolves on a mapped success, rejects on an error status (as when the user
+ * closes the modal's error screen). `beforeRun` runs when the flow starts.
+ */
+function createSigningApi(beforeRun?: () => void) {
+  const core = createMockCoreFacade();
+  const signXrp = {
+    execute: vi.fn(() =>
+      of({
+        signType: "transaction",
+        status: "success",
+        data: {
+          xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
+          signingPubKey: PUBLIC_KEY,
+        },
+      }),
+    ),
+  } as unknown as SignXrpTransaction;
   const api = new XrpWalletProvider(
     core,
-    {} as SignXrpTransaction,
-    {} as SignAndSubmitXrpTransaction,
-    networks,
+    new XrpTransactionSigner(core, signXrp),
+    XRP_TEST_NETWORKS,
+  );
+  api.setSelectedAccount(XRP_TEST_ACCOUNT);
+  vi.mocked(runSignFlow).mockImplementation(
+    ({ runUseCase, mapResult }) =>
+      new Promise((resolve, reject) => {
+        beforeRun?.();
+        runUseCase().subscribe((status) => {
+          if (status.status === "error") {
+            reject(status.error);
+            return;
+          }
+          if (status.status !== "success") return;
+          const result = mapResult(status.data);
+          if (result !== undefined) resolve(result);
+        });
+      }),
   );
   return { api, core };
 }
@@ -263,8 +301,6 @@ describe("XrpWalletProvider", () => {
 
   describe("sign", () => {
     it("assembles the blob from the transaction as it was when sign() was called", async () => {
-      const { api } = createApi();
-      api.setSelectedAccount(XRP_TEST_ACCOUNT);
       const callerTx: XrpTransaction = {
         TransactionType: "Payment",
         Destination: OTHER_ACCOUNT.freshAddress,
@@ -273,12 +309,8 @@ describe("XrpWalletProvider", () => {
         Sequence: 1,
         LastLedgerSequence: 100,
       };
-      vi.mocked(runSignFlow).mockImplementation(async () => {
+      const { api } = createSigningApi(() => {
         callerTx.Amount = "999999999";
-        return {
-          xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
-          signingPubKey: PUBLIC_KEY,
-        };
       });
 
       const { tx_blob } = await api.sign(callerTx);
@@ -287,12 +319,7 @@ describe("XrpWalletProvider", () => {
     });
 
     it("autofills the missing fields through the button backend before signing", async () => {
-      const { api, core } = createApi();
-      api.setSelectedAccount(XRP_TEST_ACCOUNT);
-      vi.mocked(runSignFlow).mockResolvedValue({
-        xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
-        signingPubKey: PUBLIC_KEY,
-      });
+      const { api, core } = createSigningApi();
       const results: Record<string, RippledResponse["result"]> = {
         account_info: { status: "success", account_data: { Sequence: 7 } },
         server_info: {
@@ -338,46 +365,8 @@ describe("XrpWalletProvider", () => {
       LastLedgerSequence: 100,
     };
 
-    /**
-     * The device signs, and the mocked flow runs the use case like the real
-     * one: resolves on a mapped success, rejects on an error status (as when
-     * the user closes the modal's error screen).
-     */
     function createSignedApi(submitResponse: unknown) {
-      const core = createMockCoreFacade();
-      const signXrp = {
-        execute: vi.fn(() =>
-          of({
-            signType: "transaction",
-            status: "success",
-            data: {
-              xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
-              signingPubKey: PUBLIC_KEY,
-            },
-          }),
-        ),
-      } as unknown as SignXrpTransaction;
-      const api = new XrpWalletProvider(
-        core,
-        signXrp,
-        new SignAndSubmitXrpTransaction(core, signXrp),
-        XRP_TEST_NETWORKS,
-      );
-      api.setSelectedAccount(XRP_TEST_ACCOUNT);
-      vi.mocked(runSignFlow).mockImplementation(
-        ({ runUseCase, mapResult }) =>
-          new Promise((resolve, reject) => {
-            runUseCase().subscribe((status) => {
-              if (status.status === "error") {
-                reject(status.error);
-                return;
-              }
-              if (status.status !== "success") return;
-              const result = mapResult(status.data);
-              if (result !== undefined) resolve(result);
-            });
-          }),
-      );
+      const { api, core } = createSigningApi();
       vi.mocked(core.broadcastRPC).mockResolvedValue(submitResponse as never);
       return { api, core };
     }
@@ -462,9 +451,7 @@ describe("XrpWalletProvider", () => {
       });
       const loggerIndex = vi
         .mocked(core.getLogger)
-        .mock.calls.findIndex(
-          ([tag]) => tag === "[SignAndSubmitXrpTransaction]",
-        );
+        .mock.calls.findIndex(([tag]) => tag === "[XrpTransactionSigner]");
       const logger = vi.mocked(core.getLogger).mock.results[loggerIndex]?.value;
 
       await expect(api.signAndSubmit(TX)).rejects.toMatchObject({

@@ -1,3 +1,5 @@
+import type { SignedXrpTransaction } from "./XrpTransaction";
+
 /**
  * Result of the XRP sign flow: what the device produced for one transaction.
  * The API assembles the signed `tx_blob` from it before returning to the dApp.
@@ -14,7 +16,24 @@ export interface SignedXrpTransactionResult {
  * `SignedResults` transport union derives from it via the registry augmentation
  * below, so core never depends on this package.
  */
-export type XrpSignedResult = SignedXrpTransactionResult;
+export type XrpSignedResult =
+  SignedXrpTransactionResult | AssembledXrpTransactionResult;
+
+// What sign() ends with. Wrapped so the sign flow does not take it for a
+// broadcast result (those carry a top-level `hash`) and track it as pending.
+export interface AssembledXrpTransactionResult {
+  assembledXrpTransaction: SignedXrpTransaction;
+}
+
+export function isAssembledXrpTransactionResult(
+  result: unknown,
+): result is AssembledXrpTransactionResult {
+  return (
+    !!result &&
+    typeof result === "object" &&
+    "assembledXrpTransaction" in result
+  );
+}
 
 export function isSignedXrpTransactionResult(
   signedTransaction: unknown,

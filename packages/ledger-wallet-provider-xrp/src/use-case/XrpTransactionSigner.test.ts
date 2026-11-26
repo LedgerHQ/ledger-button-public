@@ -7,8 +7,8 @@ import {
   XRP_TEST_ACCOUNT,
 } from "../__mocks__/coreFacadeMock";
 import type { XrpTransaction } from "../model/XrpTransaction";
-import { SignAndSubmitXrpTransaction } from "./SignAndSubmitXrpTransaction";
 import type { SignXrpTransaction } from "./SignXrpTransaction";
+import { XrpTransactionSigner } from "./XrpTransactionSigner";
 
 const PUBLIC_KEY =
   "03430ce12840c76b40f778c7900dc706cedaf6073947a1437179ef8bd402f871af";
@@ -61,18 +61,20 @@ function setup(signStatus: SignFlowStatus = signed) {
   const signXrp = {
     execute: vi.fn(() => of(signStatus)),
   } as unknown as SignXrpTransaction;
-  const useCase = new SignAndSubmitXrpTransaction(core, signXrp);
+  const useCase = new XrpTransactionSigner(core, signXrp);
   return { core, signXrp, useCase };
 }
 
 const run = (attempt: () => Observable<SignFlowStatus>) =>
   lastValueFrom(attempt().pipe(toArray()));
 
-describe("SignAndSubmitXrpTransaction", () => {
+describe("XrpTransactionSigner", () => {
   it("signs the autofilled transaction and ends with the broadcast result", async () => {
     const { useCase, signXrp } = setup();
 
-    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
+    const statuses = await run(
+      useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
+    );
 
     expect(signXrp.execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -90,7 +92,7 @@ describe("SignAndSubmitXrpTransaction", () => {
 
   it("autofills again on retry, with a fresh fee and deadline but the first Sequence", async () => {
     const { useCase, signXrp } = setup();
-    const attempt = useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0");
+    const attempt = useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0");
 
     await run(attempt);
     await run(attempt);
@@ -109,7 +111,11 @@ describe("SignAndSubmitXrpTransaction", () => {
     const { useCase, signXrp, core } = setup();
 
     await run(
-      useCase.execute({ ...PAYMENT, Sequence: 42 }, XRP_TEST_ACCOUNT, "0"),
+      useCase.signAndSubmit(
+        { ...PAYMENT, Sequence: 42 },
+        XRP_TEST_ACCOUNT,
+        "0",
+      ),
     );
 
     expect(signXrp.execute).toHaveBeenCalledWith(
@@ -126,7 +132,9 @@ describe("SignAndSubmitXrpTransaction", () => {
     const { useCase, core, signXrp } = setup();
     vi.mocked(core.broadcastRPC).mockRejectedValue(new Error("down"));
 
-    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
+    const statuses = await run(
+      useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
+    );
 
     expect(statuses).toEqual([
       expect.objectContaining({
@@ -145,9 +153,31 @@ describe("SignAndSubmitXrpTransaction", () => {
     };
     const { useCase, core } = setup(deviceError);
 
-    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
+    const statuses = await run(
+      useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
+    );
 
     expect(statuses).toEqual([deviceError]);
+    expect(core.broadcastRPC).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: "submit" }),
+      expect.anything(),
+    );
+  });
+
+  it("sign() assembles the signed transaction without submitting it", async () => {
+    const { useCase, core } = setup();
+
+    const statuses = await run(useCase.sign(PAYMENT, XRP_TEST_ACCOUNT, "0"));
+
+    expect(statuses.at(-1)).toMatchObject({
+      status: "success",
+      data: {
+        assembledXrpTransaction: {
+          hash: expect.stringMatching(/^[0-9A-F]{64}$/),
+          tx_blob: expect.any(String),
+        },
+      },
+    });
     expect(core.broadcastRPC).not.toHaveBeenCalledWith(
       expect.objectContaining({ method: "submit" }),
       expect.anything(),

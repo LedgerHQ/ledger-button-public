@@ -1,6 +1,5 @@
 import type {
   BlockchainNetwork,
-  BroadcastResponse,
   CoreFacade,
   ProviderAccount,
   ProviderLogger,
@@ -8,24 +7,14 @@ import type {
 import { isBroadcastedTransactionResult } from "@ledgerhq/ledger-wallet-provider-core";
 
 import { XrpNotConnectedError } from "./model/XrpApiError";
-import {
-  isSignedXrpTransactionResult,
-  type SignedXrpTransactionResult,
-} from "./model/XrpSignedResult";
+import { isAssembledXrpTransactionResult } from "./model/XrpSignedResult";
 import type {
   SignedXrpTransaction,
   XrpTransaction,
 } from "./model/XrpTransaction";
-import type { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
-import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
+import type { XrpTransactionSigner } from "./use-case/XrpTransactionSigner";
 import { runSignFlow } from "./utils/runSignFlow";
-import { autofillTransaction } from "./utils/xrpAutofill";
-import {
-  assembleSignedTransaction,
-  getXrpDestination,
-  getXrpDropsAmount,
-  withSigningFields,
-} from "./utils/xrpTransaction";
+import { getXrpDestination, getXrpDropsAmount } from "./utils/xrpTransaction";
 import { findXrpNetworkByCurrencyId, XRP_FAMILY } from "./utils/xrpUtils";
 import type {
   LedgerXrpApi,
@@ -43,8 +32,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
 
   constructor(
     private readonly core: CoreFacade,
-    private readonly signXrp: SignXrpTransaction,
-    private readonly signAndSubmitXrp: SignAndSubmitXrpTransaction,
+    private readonly signer: XrpTransactionSigner,
     private readonly networks: readonly BlockchainNetwork[],
   ) {
     this.logger = this.core.getLogger("[XrpWalletProvider]");
@@ -94,15 +82,22 @@ export class XrpWalletProvider implements LedgerXrpApi {
 
   async sign(tx: XrpTransaction): Promise<SignedXrpTransaction> {
     return this.reportErrors(async () => {
-      const { account, filled } = await this.prepare(structuredClone(tx));
-      const result = await runSignFlow({
+      const unsigned = structuredClone(tx);
+      const account = await this.resolveAccount();
+      this.assertSenderIsSelectedAccount(unsigned, account);
+      return runSignFlow({
         core: this.core,
         logger: this.logger,
-        runUseCase: () => this.signXrp.execute(filled, account),
+        runUseCase: this.signer.sign(
+          unsigned,
+          account,
+          this.getNetworkId(account),
+        ),
         mapResult: (data) =>
-          isSignedXrpTransactionResult(data) ? data : undefined,
+          isAssembledXrpTransactionResult(data)
+            ? data.assembledXrpTransaction
+            : undefined,
       });
-      return this.assemble(filled, account, result);
     });
   }
 
@@ -115,7 +110,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
         core: this.core,
         logger: this.logger,
         trackingValue: getXrpDropsAmount(unsigned),
-        runUseCase: this.signAndSubmitXrp.execute(
+        runUseCase: this.signer.signAndSubmit(
           unsigned,
           account,
           this.getNetworkId(account),
@@ -136,46 +131,6 @@ export class XrpWalletProvider implements LedgerXrpApi {
 
   off(event: XrpApiEvent, listener: XrpApiListener): void {
     this.listeners.get(event)?.delete(listener);
-  }
-
-  private async prepare(
-    tx: XrpTransaction,
-  ): Promise<{ account: ProviderAccount; filled: XrpTransaction }> {
-    const account = await this.resolveAccount();
-    this.assertSenderIsSelectedAccount(tx, account);
-    const filled = await autofillTransaction(
-      tx,
-      account.freshAddress,
-      (method, params) => this.requestXrpl(account, method, params),
-    );
-    return { account, filled };
-  }
-
-  private assemble(
-    filled: XrpTransaction,
-    account: ProviderAccount,
-    { xrpSignature, signingPubKey }: SignedXrpTransactionResult,
-  ): Promise<SignedXrpTransaction> {
-    const unsigned = withSigningFields(
-      filled,
-      account.freshAddress,
-      signingPubKey,
-    );
-    return assembleSignedTransaction(unsigned, xrpSignature);
-  }
-
-  private requestXrpl(
-    account: ProviderAccount,
-    method: string,
-    params: Record<string, unknown>,
-  ): Promise<BroadcastResponse> {
-    return this.core.broadcastRPC(
-      { method, params: [params] },
-      {
-        name: XRP_FAMILY,
-        chainId: this.getNetworkId(account),
-      },
-    );
   }
 
   /**
