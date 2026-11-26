@@ -103,6 +103,16 @@ describe("BadgeAnimationController", () => {
       expect(ctrl.resolvedBadgeVariant).toBe("failed");
     });
 
+    it("goes back from the failed variant to pending when transactions remain", () => {
+      ctrl.sync(true, true, false, false, "failed");
+      ctrl.flush();
+
+      syncAndFlush(ctrl, { ...IDLE, hasPending: true });
+
+      expect(ctrl.isAnimating).toBe(true);
+      expect(ctrl.animatedVariant).toBe("failed");
+    });
+
     it("exits from the failed variant when the celebration ends", () => {
       ctrl.sync(true, false, false, false, "failed");
       ctrl.flush();
