@@ -102,11 +102,19 @@ export class DefaultPendingTransactionController
     return subject;
   }
 
-  private settleBroadcastTracking(hash: string, failed: boolean): void {
-    const subject = this.broadcastTracking.get(hash);
-    const current = subject?.value;
-    if (!subject || !current) return;
-    subject.next({ ...current, state: failed ? "failed" : "validated" });
+  // A transaction restored after a page reload was never registered here.
+  private settleBroadcastTracking(
+    tx: PendingTransaction | undefined,
+    hash: string,
+    failed: boolean,
+  ): void {
+    const subject = this.broadcastTrackingFor(hash);
+    subject.next({
+      hash,
+      explorerUrl: tx?.explorerUrl,
+      ...subject.value,
+      state: failed ? "failed" : "validated",
+    });
   }
 
   private startPollingWhenAccountAvailable(): void {
@@ -173,7 +181,11 @@ export class DefaultPendingTransactionController
     const settledHashes = new Set(settledOutcomes.map(({ hash }) => hash));
     for (const { hash, failed } of settledOutcomes) {
       this.storageService.remove(hash);
-      this.settleBroadcastTracking(hash, failed);
+      this.settleBroadcastTracking(
+        pending.find((tx) => tx.hash === hash),
+        hash,
+        failed,
+      );
     }
     return pending.filter((tx) => settledHashes.has(tx.hash));
   }

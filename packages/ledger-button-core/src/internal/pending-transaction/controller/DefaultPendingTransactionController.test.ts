@@ -351,6 +351,38 @@ describe("DefaultPendingTransactionController", () => {
         expect(states).toEqual(["processing", state]);
       },
     );
+
+    it("settles a transaction restored after a page reload", async () => {
+      const storageWithData = createMockStorageService();
+      storageWithData._store.push(
+        createPendingTx({
+          hash: "0x111",
+          explorerUrl: "https://explorer/0x111",
+        }),
+      );
+      mockCheckPendingStatus.execute.mockResolvedValue(
+        Right([{ hash: "0x111", failed: true }]),
+      );
+      const restoredController = new DefaultPendingTransactionController(
+        createMockLoggerFactory(),
+        storageWithData,
+        mockCheckPendingStatus as unknown as ConfirmPendingTransactionsUseCase,
+        mockContextService,
+        mockHydrateUseCase as unknown as HydratePendingTransactionsWithFiatUseCase,
+        mockFetchSelectedAccount as unknown as FetchSelectedAccountUseCase,
+      );
+
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
+
+      const tracking = await firstValueFrom(
+        restoredController.observeBroadcastedTransaction("0x111"),
+      );
+      expect(tracking).toEqual({
+        hash: "0x111",
+        explorerUrl: "https://explorer/0x111",
+        state: "failed",
+      });
+    });
   });
 
   describe("pending removal on confirmation", () => {
