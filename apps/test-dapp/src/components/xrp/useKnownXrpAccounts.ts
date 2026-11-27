@@ -111,8 +111,8 @@ export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
     [stored, account],
   );
 
-  const refresh = useCallback(async () => {
-    if (!account) return;
+  const refresh = useCallback(async (): Promise<Record<string, XrpBalance>> => {
+    if (!account) return {};
     const url = backendUrl(config.environment);
     const addresses = [account.address, ...others.map((o) => o.address)];
     const entries = await Promise.all(
@@ -127,11 +127,17 @@ export function useKnownXrpAccounts(account: XrpAccountInfo | null) {
         }
       }),
     );
-    setBalances(Object.fromEntries(entries));
+    return Object.fromEntries(entries);
   }, [others, account, config.environment, config.apiKey]);
 
+  // A slower refresh from a previous account or network must not win.
   useEffect(() => {
-    void refresh();
+    let current = true;
+    setBalances({});
+    void refresh().then((next) => current && setBalances(next));
+    return () => {
+      current = false;
+    };
   }, [refresh]);
 
   const accounts: KnownXrpAccount[] = others.map(({ address }) => ({
