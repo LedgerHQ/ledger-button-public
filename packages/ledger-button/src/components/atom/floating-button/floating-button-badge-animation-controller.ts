@@ -61,11 +61,13 @@ export class BadgeAnimationController implements ReactiveController {
     );
   }
 
+  // The outcome can change while a celebration is shown: always show the latest.
   get resolvedBadgeVariant(): BadgeVariant {
-    return (
-      this.animatedVariant ??
-      (this._celebration ? this._celebrationVariant : "pending")
-    );
+    if (this.animatedVariant === "pending") return "pending";
+    if (this.animatedVariant || this._celebration) {
+      return this._celebrationVariant;
+    }
+    return "pending";
   }
 
   sync(

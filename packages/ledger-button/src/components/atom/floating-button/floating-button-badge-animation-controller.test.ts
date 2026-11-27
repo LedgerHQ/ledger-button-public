@@ -103,6 +103,26 @@ describe("BadgeAnimationController", () => {
       expect(ctrl.resolvedBadgeVariant).toBe("failed");
     });
 
+    it.each([
+      ["after", true],
+      ["during", false],
+    ])(
+      "shows a failure that settles %s the validated animation",
+      async (_, waitForAnimation) => {
+        syncAndFlush(ctrl, { ...IDLE, hasPending: true });
+        await drainMicrotasks();
+        ctrl.sync(true, true, false, false, "validated");
+        ctrl.flush();
+        if (waitForAnimation) await drainMicrotasks();
+
+        ctrl.sync(true, false, false, false, "failed");
+        ctrl.flush();
+        await drainMicrotasks();
+
+        expect(ctrl.resolvedBadgeVariant).toBe("failed");
+      },
+    );
+
     it("goes back from the failed variant to pending when transactions remain", () => {
       ctrl.sync(true, true, false, false, "failed");
       ctrl.flush();
