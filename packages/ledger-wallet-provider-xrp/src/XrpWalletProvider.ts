@@ -7,7 +7,7 @@ import type {
 import { isBroadcastedTransactionResult } from "@ledgerhq/ledger-wallet-provider-core";
 
 import { XrpNotConnectedError } from "./model/XrpApiError";
-import { isAssembledXrpTransactionResult } from "./model/XrpSignedResult";
+import { isSignedXrpTransactionResult } from "./model/XrpSignedResult";
 import type {
   SignedXrpTransaction,
   XrpTransaction,
@@ -94,8 +94,8 @@ export class XrpWalletProvider implements LedgerXrpApi {
           this.getNetworkId(account),
         ),
         mapResult: (data) =>
-          isAssembledXrpTransactionResult(data)
-            ? data.assembledXrpTransaction
+          isSignedXrpTransactionResult(data)
+            ? data.signedXrpTransaction
             : undefined,
       });
     });

@@ -2,7 +2,7 @@ import { decode, encode } from "ripple-binary-codec";
 import { describe, expect, it } from "vitest";
 
 import {
-  assembleSignedTransaction,
+  attachXrpSignature,
   computeTransactionHash,
   serializeForDevice,
   withSigningFields,
@@ -65,9 +65,9 @@ describe("xrpTransaction", () => {
     });
   });
 
-  describe("assembleSignedTransaction", () => {
+  describe("attachXrpSignature", () => {
     it("puts the DER signature in TxnSignature and returns the transaction ID", async () => {
-      const signed = await assembleSignedTransaction(
+      const signed = await attachXrpSignature(
         UNSIGNED_PAYMENT,
         hexToBytes(TxnSignature),
       );

@@ -11,8 +11,8 @@ import { catchError, defer, from, type Observable, of, switchMap } from "rxjs";
 import { xrpProviderModuleTypes } from "../di/xrpProviderModuleTypes";
 import { type XrpApiError, XrpSubmitFailedError } from "../model/XrpApiError";
 import {
-  isSignedXrpTransactionResult,
-  type SignedXrpTransactionResult,
+  isXrpSignatureResult,
+  type XrpSignatureResult,
 } from "../model/XrpSignedResult";
 import type {
   SignedXrpTransaction,
@@ -21,15 +21,13 @@ import type {
 import { autofillTransaction, type XrplRequest } from "../utils/xrpAutofill";
 import { assertSubmitAccepted } from "../utils/xrpSubmitResult";
 import {
-  assembleSignedTransaction,
+  attachXrpSignature,
   getXrpDestination,
   serializeForDevice,
   withSigningFields,
 } from "../utils/xrpTransaction";
 import { XRP_FAMILY } from "../utils/xrpUtils";
 import type { SignXrpTransaction } from "./SignXrpTransaction";
-
-type Attempt = () => Observable<SignFlowStatus>;
 
 type AfterSigning = (
   signed: SignedXrpTransaction,
@@ -50,17 +48,15 @@ export class XrpTransactionSigner {
     this.logger = this.core.getLogger("[XrpTransactionSigner]");
   }
 
-  // Each returns what the sign flow runs on each attempt (first try and
-  // retries): autofill, device signing, then assembling the signed blob.
   sign(
     tx: XrpTransaction,
     account: ProviderAccount,
     networkId: string,
-  ): Attempt {
-    return this.attempts(tx, account, networkId, async (signed) => ({
+  ): () => Observable<SignFlowStatus> {
+    return this.signFactory(tx, account, networkId, async (signed) => ({
       signType: "transaction",
       status: "success",
-      data: { assembledXrpTransaction: signed },
+      data: { signedXrpTransaction: signed },
     }));
   }
 
@@ -68,8 +64,8 @@ export class XrpTransactionSigner {
     tx: XrpTransaction,
     account: ProviderAccount,
     networkId: string,
-  ): Attempt {
-    return this.attempts(
+  ): () => Observable<SignFlowStatus> {
+    return this.signFactory(
       tx,
       account,
       networkId,
@@ -81,15 +77,12 @@ export class XrpTransactionSigner {
     );
   }
 
-  // Every attempt autofills again, so a retry gets a fresh Fee and
-  // LastLedgerSequence, but keeps the first Sequence: a retry after a lost
-  // submit answer is refused instead of paying twice.
-  private attempts(
+  private signFactory(
     tx: XrpTransaction,
     account: ProviderAccount,
     networkId: string,
     afterSigning: AfterSigning,
-  ): Attempt {
+  ): () => Observable<SignFlowStatus> {
     const request: XrplRequest = (method, params) =>
       this.core.broadcastRPC(
         { method, params: [params] },
@@ -112,9 +105,8 @@ export class XrpTransactionSigner {
             .execute(filled, account)
             .pipe(
               switchMap((status) =>
-                status.status === "success" &&
-                isSignedXrpTransactionResult(status.data)
-                  ? this.assembleThen(
+                status.status === "success" && isXrpSignatureResult(status.data)
+                  ? this.completeSigning(
                       filled,
                       account,
                       status.data,
@@ -135,10 +127,10 @@ export class XrpTransactionSigner {
       );
   }
 
-  private assembleThen(
+  private completeSigning(
     filled: XrpTransaction,
     account: ProviderAccount,
-    { xrpSignature, signingPubKey }: SignedXrpTransactionResult,
+    { xrpSignature, signingPubKey }: XrpSignatureResult,
     request: XrplRequest,
     afterSigning: AfterSigning,
   ): Observable<SignFlowStatus> {
@@ -148,7 +140,7 @@ export class XrpTransactionSigner {
         account.freshAddress,
         signingPubKey,
       );
-      const signed = await assembleSignedTransaction(unsigned, xrpSignature);
+      const signed = await attachXrpSignature(unsigned, xrpSignature);
       return afterSigning(signed, unsigned, request);
     };
     return from(done()).pipe(
@@ -189,7 +181,6 @@ export class XrpTransactionSigner {
     };
   }
 
-  // Completion and invoicing event. Never throws: the transaction is sent.
   private trackCompletion(
     { hash, rawTransaction }: BroadcastedTransactionResult,
     unsigned: XrpTransaction,

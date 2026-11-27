@@ -300,7 +300,7 @@ describe("XrpWalletProvider", () => {
   });
 
   describe("sign", () => {
-    it("assembles the blob from the transaction as it was when sign() was called", async () => {
+    it("builds the blob from the transaction as it was when sign() was called", async () => {
       const callerTx: XrpTransaction = {
         TransactionType: "Payment",
         Destination: OTHER_ACCOUNT.freshAddress,

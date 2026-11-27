@@ -65,8 +65,8 @@ function setup(signStatus: SignFlowStatus = signed) {
   return { core, signXrp, useCase };
 }
 
-const run = (attempt: () => Observable<SignFlowStatus>) =>
-  lastValueFrom(attempt().pipe(toArray()));
+const run = (execute: () => Observable<SignFlowStatus>) =>
+  lastValueFrom(execute().pipe(toArray()));
 
 describe("XrpTransactionSigner", () => {
   it("signs the autofilled transaction and ends with the broadcast result", async () => {
@@ -98,10 +98,10 @@ describe("XrpTransactionSigner", () => {
 
   it("autofills again on retry, with a fresh fee and deadline but the first Sequence", async () => {
     const { useCase, signXrp } = setup();
-    const attempt = useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0");
+    const execute = useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0");
 
-    await run(attempt);
-    await run(attempt);
+    await run(execute);
+    await run(execute);
 
     expect(signXrp.execute).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -170,7 +170,7 @@ describe("XrpTransactionSigner", () => {
     );
   });
 
-  it("sign() assembles the signed transaction without submitting it", async () => {
+  it("sign() returns the signed transaction without submitting it", async () => {
     const { useCase, core } = setup();
 
     const statuses = await run(useCase.sign(PAYMENT, XRP_TEST_ACCOUNT, "0"));
@@ -178,7 +178,7 @@ describe("XrpTransactionSigner", () => {
     expect(statuses.at(-1)).toMatchObject({
       status: "success",
       data: {
-        assembledXrpTransaction: {
+        signedXrpTransaction: {
           hash: expect.stringMatching(/^[0-9A-F]{64}$/),
           tx_blob: expect.any(String),
         },

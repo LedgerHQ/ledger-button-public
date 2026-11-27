@@ -22,12 +22,11 @@ import { XrpWalletProvider } from "./XrpWalletProvider";
 import { XrpWalletProviderInjector } from "./XrpWalletProviderInjector";
 
 /**
- * Draft XRP {@link BlockchainProvider}: entry point for the XRP family.
+ * XRP {@link BlockchainProvider} entry point for the XRP family.
  *
  * Owns a self-contained Inversify container that binds the host
  * {@link CoreFacade} and the per-provider {@link BlockchainConfig} as constants,
- * then wires the XRP sign-flow collaborators on top of them, mirroring
- * `SolanaBlockchainProvider`.
+ * then wires the XRP sign-flow collaborators on top of them.
  */
 export class XrpBlockchainProvider implements BlockchainProvider<
   typeof XRP_FAMILY

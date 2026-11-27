@@ -78,7 +78,7 @@ function findInvalidNumericField(tx: XrpTransaction): string | undefined {
   });
 }
 
-export async function assembleSignedTransaction(
+export async function attachXrpSignature(
   unsignedTx: XrpTransaction,
   derSignature: Uint8Array,
 ): Promise<SignedXrpTransaction> {
