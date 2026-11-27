@@ -14,7 +14,11 @@ import {
 } from "../model/XrpSignedResult";
 import type { XrpTransaction } from "../model/XrpTransaction";
 import { autofillTransaction, type XrplRequest } from "../utils/xrpAutofill";
-import { attachXrpSignature, withSigningFields } from "../utils/xrpTransaction";
+import {
+  attachXrpSignature,
+  serializeForDevice,
+  withSigningFields,
+} from "../utils/xrpTransaction";
 import { XRP_FAMILY } from "../utils/xrpUtils";
 import type { SignXrpTransaction } from "./SignXrpTransaction";
 
@@ -80,7 +84,7 @@ export class AutofillAndSignXrpTransaction {
       );
       const data: SignedXrpTransactionResult = {
         signedXrpTransaction: await attachXrpSignature(unsigned, xrpSignature),
-        unsignedXrpTransaction: unsigned,
+        rawTransaction: serializeForDevice(unsigned),
       };
       return { signType: "transaction", status: "success", data };
     };

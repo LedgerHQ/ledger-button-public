@@ -88,10 +88,7 @@ describe("AutofillAndSignXrpTransaction", () => {
           hash: expect.stringMatching(/^[0-9A-F]{64}$/),
           tx_blob: expect.any(String),
         },
-        unsignedXrpTransaction: expect.objectContaining({
-          Account: XRP_TEST_ACCOUNT.freshAddress,
-          SigningPubKey: PUBLIC_KEY.toUpperCase(),
-        }),
+        rawTransaction: expect.any(Uint8Array),
       },
     });
     expect(core.broadcastRPC).not.toHaveBeenCalledWith(

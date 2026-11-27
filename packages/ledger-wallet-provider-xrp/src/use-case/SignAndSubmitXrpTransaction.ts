@@ -6,7 +6,7 @@ import type {
   SignFlowStatus,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import { inject, injectable } from "inversify";
-import { catchError, from, type Observable, of, switchMap } from "rxjs";
+import { catchError, from, map, type Observable, of, switchMap } from "rxjs";
 
 import { xrpProviderModuleTypes } from "../di/xrpProviderModuleTypes";
 import { type XrpApiError, XrpSubmitFailedError } from "../model/XrpApiError";
@@ -16,7 +16,7 @@ import {
 } from "../model/XrpSignedResult";
 import type { XrpTransaction } from "../model/XrpTransaction";
 import { assertSubmitAccepted } from "../utils/xrpSubmitResult";
-import { getXrpDestination, serializeForDevice } from "../utils/xrpTransaction";
+import { getXrpDestination } from "../utils/xrpTransaction";
 import { XRP_FAMILY } from "../utils/xrpUtils";
 import type { AutofillAndSignXrpTransaction } from "./AutofillAndSignXrpTransaction";
 
@@ -45,33 +45,31 @@ export class SignAndSubmitXrpTransaction {
         switchMap((status) =>
           status.status === "success" &&
           isSignedXrpTransactionResult(status.data)
-            ? this.submitSigned(status.data, networkId)
+            ? from(this.submit(status.data, tx, networkId)).pipe(
+                map((data): SignFlowStatus => ({
+                  signType: "transaction",
+                  status: "success",
+                  data,
+                })),
+                catchError((error: unknown) =>
+                  of<SignFlowStatus>({
+                    signType: "transaction",
+                    status: "error",
+                    error,
+                  }),
+                ),
+              )
             : of(status),
         ),
       );
   }
 
-  private submitSigned(
-    signed: SignedXrpTransactionResult,
-    networkId: string,
-  ): Observable<SignFlowStatus> {
-    const submitAndTrack = async (): Promise<SignFlowStatus> => {
-      const data = await this.submit(signed, networkId);
-      this.trackCompletion(data, signed.unsignedXrpTransaction);
-      return { signType: "transaction", status: "success", data };
-    };
-    return from(submitAndTrack()).pipe(
-      catchError((error: unknown) =>
-        of<SignFlowStatus>({ signType: "transaction", status: "error", error }),
-      ),
-    );
-  }
-
   private async submit(
     {
       signedXrpTransaction: signed,
-      unsignedXrpTransaction: unsigned,
+      rawTransaction,
     }: SignedXrpTransactionResult,
+    tx: XrpTransaction,
     networkId: string,
   ): Promise<BroadcastedTransactionResult> {
     const response = await this.core
@@ -92,28 +90,16 @@ export class SignAndSubmitXrpTransaction {
       });
       throw error;
     }
+    this.core.trackTransactionCompleted({
+      family: XRP_FAMILY,
+      transactionHash: signed.hash,
+      unsignedTransaction: rawTransaction,
+      recipientAddress: getXrpDestination(tx),
+    });
     return {
       hash: signed.hash,
-      rawTransaction: serializeForDevice(unsigned),
+      rawTransaction,
       signedRawTransaction: signed.tx_blob,
     };
-  }
-
-  private trackCompletion(
-    { hash, rawTransaction }: BroadcastedTransactionResult,
-    unsigned: XrpTransaction,
-  ): void {
-    try {
-      this.core.trackTransactionCompleted({
-        family: XRP_FAMILY,
-        transactionHash: hash,
-        unsignedTransaction: rawTransaction,
-        recipientAddress: getXrpDestination(unsigned),
-      });
-    } catch (error) {
-      this.logger.warn("Could not track the XRP transaction submission", {
-        error,
-      });
-    }
   }
 }

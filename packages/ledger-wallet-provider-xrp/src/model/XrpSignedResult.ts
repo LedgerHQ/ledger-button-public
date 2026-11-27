@@ -1,4 +1,4 @@
-import type { SignedXrpTransaction, XrpTransaction } from "./XrpTransaction";
+import type { SignedXrpTransaction } from "./XrpTransaction";
 
 /**
  * Result of the XRP sign flow: what the device produced for one transaction.
@@ -23,7 +23,7 @@ export type XrpSignedResult = XrpSignatureResult | SignedXrpTransactionResult;
 // broadcast result (those carry a top-level `hash`) and track it as pending.
 export interface SignedXrpTransactionResult {
   signedXrpTransaction: SignedXrpTransaction;
-  unsignedXrpTransaction: XrpTransaction;
+  rawTransaction: Uint8Array;
 }
 
 export function isSignedXrpTransactionResult(

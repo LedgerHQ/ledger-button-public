@@ -10,17 +10,13 @@ import type { XrpTransaction } from "../model/XrpTransaction";
 import type { AutofillAndSignXrpTransaction } from "./AutofillAndSignXrpTransaction";
 import { SignAndSubmitXrpTransaction } from "./SignAndSubmitXrpTransaction";
 
-const UNSIGNED: XrpTransaction = {
+const PAYMENT: XrpTransaction = {
   TransactionType: "Payment",
-  Account: XRP_TEST_ACCOUNT.freshAddress,
   Destination: "rQruxtzFbPR2JgBp47FEbh4pAyYDStcLJH",
   Amount: "1000000",
-  Fee: "10",
-  Sequence: 7,
-  LastLedgerSequence: 120,
-  SigningPubKey:
-    "03430CE12840C76B40F778C7900DC706CEDAF6073947A1437179EF8BD402F871AF",
 };
+
+const RAW = new Uint8Array([0x12, 0x00, 0x00]);
 
 const SIGNED = { tx_blob: "BLOB", hash: "HASH", signature: "SIG" };
 
@@ -29,7 +25,7 @@ const signed: SignFlowStatus = {
   status: "success",
   data: {
     signedXrpTransaction: SIGNED,
-    unsignedXrpTransaction: UNSIGNED,
+    rawTransaction: RAW,
   } as never,
 };
 
@@ -55,9 +51,7 @@ describe("SignAndSubmitXrpTransaction", () => {
   it("submits the signed transaction, ends with the broadcast result and tracks it", async () => {
     const { useCase, core } = setup();
 
-    const statuses = await run(
-      useCase.execute(UNSIGNED, XRP_TEST_ACCOUNT, "0"),
-    );
+    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
 
     expect(core.broadcastRPC).toHaveBeenCalledWith(
       { method: "submit", params: [{ tx_blob: "BLOB" }] },
@@ -68,21 +62,22 @@ describe("SignAndSubmitXrpTransaction", () => {
       data: {
         hash: "HASH",
         signedRawTransaction: "BLOB",
-        rawTransaction: expect.any(Uint8Array),
+        rawTransaction: RAW,
       },
     });
     expect(core.trackTransactionCompleted).toHaveBeenCalledWith(
       expect.objectContaining({
         family: "xrp",
         transactionHash: "HASH",
-        recipientAddress: UNSIGNED.Destination,
+        unsignedTransaction: RAW,
+        recipientAddress: PAYMENT.Destination,
       }),
     );
   });
 
   it("signs through the same attempt on retry, so the first Sequence is kept", async () => {
     const { useCase, autofillAndSign } = setup();
-    const execute = useCase.execute(UNSIGNED, XRP_TEST_ACCOUNT, "0");
+    const execute = useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0");
 
     await run(execute);
     await run(execute);
@@ -93,9 +88,7 @@ describe("SignAndSubmitXrpTransaction", () => {
   it("reports a rejected submit as an error status, without tracking it", async () => {
     const { useCase, core } = setup(signed, "tecUNFUNDED_PAYMENT");
 
-    const statuses = await run(
-      useCase.execute(UNSIGNED, XRP_TEST_ACCOUNT, "0"),
-    );
+    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
 
     expect(statuses.at(-1)).toMatchObject({
       status: "error",
@@ -115,9 +108,7 @@ describe("SignAndSubmitXrpTransaction", () => {
     };
     const { useCase, core } = setup(deviceError);
 
-    const statuses = await run(
-      useCase.execute(UNSIGNED, XRP_TEST_ACCOUNT, "0"),
-    );
+    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
 
     expect(statuses).toEqual([deviceError]);
     expect(core.broadcastRPC).not.toHaveBeenCalled();

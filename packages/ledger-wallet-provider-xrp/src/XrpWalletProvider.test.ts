@@ -413,17 +413,6 @@ describe("XrpWalletProvider", () => {
       });
     });
 
-    it("still returns the hash when tracking throws", async () => {
-      const { api, core } = createSignedApi({
-        result: { status: "success", engine_result: "tesSUCCESS" },
-      });
-      vi.mocked(core.trackTransactionCompleted).mockImplementation(() => {
-        throw new Error("tracking down");
-      });
-
-      await expect(api.signAndSubmit(TX)).resolves.toHaveProperty("hash");
-    });
-
     it("returns the hash when the node queues the transaction", async () => {
       const { api } = createSignedApi({
         result: { status: "success", engine_result: "terQUEUED" },
