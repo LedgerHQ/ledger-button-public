@@ -9,7 +9,9 @@ import {
   createMockCoreFacade,
   XRP_TEST_BLOCKCHAIN_CONFIG,
 } from "../__mocks__/coreFacadeMock";
+import { AutofillAndSignXrpTransaction } from "../use-case/AutofillAndSignXrpTransaction";
 import { BuildXrpContextModule } from "../use-case/BuildXrpContextModule";
+import { SignAndSubmitXrpTransaction } from "../use-case/SignAndSubmitXrpTransaction";
 import { SignXrpTransaction } from "../use-case/SignXrpTransaction";
 import { xrpProviderModule } from "./xrpProviderModule";
 import { xrpProviderModuleTypes } from "./xrpProviderModuleTypes";
@@ -33,6 +35,21 @@ describe("xrpProviderModule (per-provider container)", () => {
         xrpProviderModuleTypes.SignTransactionUseCase,
       ),
     ).toBeInstanceOf(SignXrpTransaction);
+  });
+
+  it.each([
+    [
+      "AutofillAndSignXrpTransaction",
+      xrpProviderModuleTypes.AutofillAndSignTransactionUseCase,
+      AutofillAndSignXrpTransaction,
+    ],
+    [
+      "SignAndSubmitXrpTransaction",
+      xrpProviderModuleTypes.SignAndSubmitTransactionUseCase,
+      SignAndSubmitXrpTransaction,
+    ],
+  ])("resolves the %s use-case", (_, id, useCase) => {
+    expect(createLocalContainer().get(id)).toBeInstanceOf(useCase);
   });
 
   it("resolves the BuildXrpContextModule use-case", () => {

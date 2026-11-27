@@ -12,7 +12,8 @@ import type {
   SignedXrpTransaction,
   XrpTransaction,
 } from "./model/XrpTransaction";
-import type { XrpTransactionSigner } from "./use-case/XrpTransactionSigner";
+import type { AutofillAndSignXrpTransaction } from "./use-case/AutofillAndSignXrpTransaction";
+import type { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
 import { runSignFlow } from "./utils/runSignFlow";
 import { getXrpDropsAmount } from "./utils/xrpTransaction";
 import { findXrpNetworkByCurrencyId, XRP_FAMILY } from "./utils/xrpUtils";
@@ -32,7 +33,8 @@ export class XrpWalletProvider implements LedgerXrpApi {
 
   constructor(
     private readonly core: CoreFacade,
-    private readonly signer: XrpTransactionSigner,
+    private readonly autofillAndSign: AutofillAndSignXrpTransaction,
+    private readonly signAndSubmitTransaction: SignAndSubmitXrpTransaction,
     private readonly networks: readonly BlockchainNetwork[],
   ) {
     this.logger = this.core.getLogger("[XrpWalletProvider]");
@@ -88,7 +90,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
       return runSignFlow({
         core: this.core,
         logger: this.logger,
-        runUseCase: this.signer.sign(
+        runUseCase: this.autofillAndSign.execute(
           unsigned,
           account,
           this.getNetworkId(account),
@@ -110,7 +112,7 @@ export class XrpWalletProvider implements LedgerXrpApi {
         core: this.core,
         logger: this.logger,
         trackingValue: getXrpDropsAmount(unsigned),
-        runUseCase: this.signer.signAndSubmit(
+        runUseCase: this.signAndSubmitTransaction.execute(
           unsigned,
           account,
           this.getNetworkId(account),

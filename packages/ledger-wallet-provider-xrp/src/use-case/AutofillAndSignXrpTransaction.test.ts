@@ -7,8 +7,8 @@ import {
   XRP_TEST_ACCOUNT,
 } from "../__mocks__/coreFacadeMock";
 import type { XrpTransaction } from "../model/XrpTransaction";
+import { AutofillAndSignXrpTransaction } from "./AutofillAndSignXrpTransaction";
 import type { SignXrpTransaction } from "./SignXrpTransaction";
-import { XrpTransactionSigner } from "./XrpTransactionSigner";
 
 const PUBLIC_KEY =
   "03430ce12840c76b40f778c7900dc706cedaf6073947a1437179ef8bd402f871af";
@@ -51,7 +51,6 @@ function setup(signStatus: SignFlowStatus = signed) {
       { status: "success", ledger_index: 100 },
       { status: "success", ledger_index: 130 },
     ],
-    submit: [{ status: "success", engine_result: "tesSUCCESS" }],
   };
   vi.mocked(core.broadcastRPC).mockImplementation(async (rpc) => {
     const { method } = rpc as { method: string };
@@ -61,20 +60,18 @@ function setup(signStatus: SignFlowStatus = signed) {
   const signXrp = {
     execute: vi.fn(() => of(signStatus)),
   } as unknown as SignXrpTransaction;
-  const useCase = new XrpTransactionSigner(core, signXrp);
+  const useCase = new AutofillAndSignXrpTransaction(core, signXrp);
   return { core, signXrp, useCase };
 }
 
 const run = (execute: () => Observable<SignFlowStatus>) =>
   lastValueFrom(execute().pipe(toArray()));
 
-describe("XrpTransactionSigner", () => {
-  it("signs the autofilled transaction and ends with the broadcast result", async () => {
+describe("AutofillAndSignXrpTransaction", () => {
+  it("signs the autofilled transaction and ends with the signed transaction, without submitting it", async () => {
     const { useCase, signXrp, core } = setup();
 
-    const statuses = await run(
-      useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
-    );
+    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
 
     expect(signXrp.execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -86,19 +83,27 @@ describe("XrpTransactionSigner", () => {
     );
     expect(statuses.at(-1)).toMatchObject({
       status: "success",
-      data: { hash: expect.stringMatching(/^[0-9A-F]{64}$/) },
+      data: {
+        signedXrpTransaction: {
+          hash: expect.stringMatching(/^[0-9A-F]{64}$/),
+          tx_blob: expect.any(String),
+        },
+        unsignedXrpTransaction: expect.objectContaining({
+          Account: XRP_TEST_ACCOUNT.freshAddress,
+          SigningPubKey: PUBLIC_KEY.toUpperCase(),
+        }),
+      },
     });
-    expect(core.trackTransactionCompleted).toHaveBeenCalledWith(
-      expect.objectContaining({
-        family: "xrp",
-        recipientAddress: PAYMENT.Destination,
-      }),
+    expect(core.broadcastRPC).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: "submit" }),
+      expect.anything(),
     );
+    expect(core.trackTransactionCompleted).not.toHaveBeenCalled();
   });
 
   it("autofills again on retry, with a fresh fee and deadline but the first Sequence", async () => {
     const { useCase, signXrp } = setup();
-    const execute = useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0");
+    const execute = useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0");
 
     await run(execute);
     await run(execute);
@@ -117,11 +122,7 @@ describe("XrpTransactionSigner", () => {
     const { useCase, signXrp, core } = setup();
 
     await run(
-      useCase.signAndSubmit(
-        { ...PAYMENT, Sequence: 42 },
-        XRP_TEST_ACCOUNT,
-        "0",
-      ),
+      useCase.execute({ ...PAYMENT, Sequence: 42 }, XRP_TEST_ACCOUNT, "0"),
     );
 
     expect(signXrp.execute).toHaveBeenCalledWith(
@@ -138,9 +139,7 @@ describe("XrpTransactionSigner", () => {
     const { useCase, core, signXrp } = setup();
     vi.mocked(core.broadcastRPC).mockRejectedValue(new Error("down"));
 
-    const statuses = await run(
-      useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
-    );
+    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
 
     expect(statuses).toEqual([
       expect.objectContaining({
@@ -151,43 +150,16 @@ describe("XrpTransactionSigner", () => {
     expect(signXrp.execute).not.toHaveBeenCalled();
   });
 
-  it("passes a device error through without submitting", async () => {
+  it("passes a device error through", async () => {
     const deviceError: SignFlowStatus = {
       signType: "transaction",
       status: "error",
       error: new Error("rejected on device"),
     };
-    const { useCase, core } = setup(deviceError);
+    const { useCase } = setup(deviceError);
 
-    const statuses = await run(
-      useCase.signAndSubmit(PAYMENT, XRP_TEST_ACCOUNT, "0"),
-    );
+    const statuses = await run(useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0"));
 
     expect(statuses).toEqual([deviceError]);
-    expect(core.broadcastRPC).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "submit" }),
-      expect.anything(),
-    );
-  });
-
-  it("sign() returns the signed transaction without submitting it", async () => {
-    const { useCase, core } = setup();
-
-    const statuses = await run(useCase.sign(PAYMENT, XRP_TEST_ACCOUNT, "0"));
-
-    expect(statuses.at(-1)).toMatchObject({
-      status: "success",
-      data: {
-        signedXrpTransaction: {
-          hash: expect.stringMatching(/^[0-9A-F]{64}$/),
-          tx_blob: expect.any(String),
-        },
-      },
-    });
-    expect(core.broadcastRPC).not.toHaveBeenCalledWith(
-      expect.objectContaining({ method: "submit" }),
-      expect.anything(),
-    );
-    expect(core.trackTransactionCompleted).not.toHaveBeenCalled();
   });
 });

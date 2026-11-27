@@ -3,5 +3,10 @@ export const xrpProviderModuleTypes = {
   BlockchainConfig: Symbol.for("XrpBlockchainConfig"),
   SignTransactionUseCase: Symbol.for("XrpSignTransactionUseCase"),
   BuildContextModuleUseCase: Symbol.for("XrpBuildContextModuleUseCase"),
-  TransactionSigner: Symbol.for("XrpTransactionSigner"),
+  AutofillAndSignTransactionUseCase: Symbol.for(
+    "XrpAutofillAndSignTransactionUseCase",
+  ),
+  SignAndSubmitTransactionUseCase: Symbol.for(
+    "XrpSignAndSubmitTransactionUseCase",
+  ),
 } as const;

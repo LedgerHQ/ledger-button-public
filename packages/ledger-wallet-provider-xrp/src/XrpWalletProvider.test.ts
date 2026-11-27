@@ -14,8 +14,9 @@ import {
 } from "./__mocks__/coreFacadeMock";
 import { XrpApiError } from "./model/XrpApiError";
 import type { XrpTransaction } from "./model/XrpTransaction";
+import { AutofillAndSignXrpTransaction } from "./use-case/AutofillAndSignXrpTransaction";
+import { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
 import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
-import { XrpTransactionSigner } from "./use-case/XrpTransactionSigner";
 import { runSignFlow } from "./utils/runSignFlow";
 import { serializeForDevice } from "./utils/xrpTransaction";
 import { XrpWalletProvider } from "./XrpWalletProvider";
@@ -39,7 +40,12 @@ function createApi(
   const core = createMockCoreFacade({
     requestAccount: vi.fn().mockResolvedValue(requestedAccount),
   });
-  const api = new XrpWalletProvider(core, {} as XrpTransactionSigner, networks);
+  const api = new XrpWalletProvider(
+    core,
+    {} as AutofillAndSignXrpTransaction,
+    {} as SignAndSubmitXrpTransaction,
+    networks,
+  );
   return { api, core };
 }
 
@@ -62,9 +68,11 @@ function createSigningApi(beforeRun?: () => void) {
       }),
     ),
   } as unknown as SignXrpTransaction;
+  const autofillAndSign = new AutofillAndSignXrpTransaction(core, signXrp);
   const api = new XrpWalletProvider(
     core,
-    new XrpTransactionSigner(core, signXrp),
+    autofillAndSign,
+    new SignAndSubmitXrpTransaction(core, autofillAndSign),
     XRP_TEST_NETWORKS,
   );
   api.setSelectedAccount(XRP_TEST_ACCOUNT);
@@ -451,7 +459,9 @@ describe("XrpWalletProvider", () => {
       });
       const loggerIndex = vi
         .mocked(core.getLogger)
-        .mock.calls.findIndex(([tag]) => tag === "[XrpTransactionSigner]");
+        .mock.calls.findIndex(
+          ([tag]) => tag === "[SignAndSubmitXrpTransaction]",
+        );
       const logger = vi.mocked(core.getLogger).mock.results[loggerIndex]?.value;
 
       await expect(api.signAndSubmit(TX)).rejects.toMatchObject({
