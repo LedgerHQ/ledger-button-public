@@ -7,8 +7,8 @@ import {
   XRP_TEST_ACCOUNT,
 } from "../__mocks__/coreFacadeMock";
 import type { XrpTransaction } from "../model/XrpTransaction";
-import type { AutofillAndSignXrpTransaction } from "./AutofillAndSignXrpTransaction";
 import { SignAndSubmitXrpTransaction } from "./SignAndSubmitXrpTransaction";
+import type { SignXrpTransaction } from "./SignXrpTransaction";
 
 const PAYMENT: XrpTransaction = {
   TransactionType: "Payment",
@@ -37,11 +37,11 @@ function setup(
   vi.mocked(core.broadcastRPC).mockResolvedValue({
     result: { status: "success", engine_result: engineResult },
   } as never);
-  const autofillAndSign = {
+  const signTransaction = {
     execute: vi.fn(() => () => of(signStatus)),
-  } as unknown as AutofillAndSignXrpTransaction;
-  const useCase = new SignAndSubmitXrpTransaction(core, autofillAndSign);
-  return { core, autofillAndSign, useCase };
+  } as unknown as SignXrpTransaction;
+  const useCase = new SignAndSubmitXrpTransaction(core, signTransaction);
+  return { core, signTransaction, useCase };
 }
 
 const run = (execute: () => Observable<SignFlowStatus>) =>
@@ -76,13 +76,13 @@ describe("SignAndSubmitXrpTransaction", () => {
   });
 
   it("signs through the same attempt on retry, so the first Sequence is kept", async () => {
-    const { useCase, autofillAndSign } = setup();
+    const { useCase, signTransaction } = setup();
     const execute = useCase.execute(PAYMENT, XRP_TEST_ACCOUNT, "0");
 
     await run(execute);
     await run(execute);
 
-    expect(autofillAndSign.execute).toHaveBeenCalledOnce();
+    expect(signTransaction.execute).toHaveBeenCalledOnce();
   });
 
   it("reports a rejected submit as an error status, without tracking it", async () => {

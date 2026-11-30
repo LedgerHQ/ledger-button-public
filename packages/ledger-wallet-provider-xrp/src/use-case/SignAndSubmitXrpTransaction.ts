@@ -18,7 +18,7 @@ import type { XrpTransaction } from "../model/XrpTransaction";
 import { assertSubmitAccepted } from "../utils/xrpSubmitResult";
 import { getXrpDestination } from "../utils/xrpTransaction";
 import { XRP_FAMILY } from "../utils/xrpUtils";
-import type { AutofillAndSignXrpTransaction } from "./AutofillAndSignXrpTransaction";
+import type { SignXrpTransaction } from "./SignXrpTransaction";
 
 @injectable()
 export class SignAndSubmitXrpTransaction {
@@ -27,8 +27,8 @@ export class SignAndSubmitXrpTransaction {
   constructor(
     @inject(xrpProviderModuleTypes.CoreFacade)
     private readonly core: CoreFacade,
-    @inject(xrpProviderModuleTypes.AutofillAndSignTransactionUseCase)
-    private readonly autofillAndSign: AutofillAndSignXrpTransaction,
+    @inject(xrpProviderModuleTypes.SignTransactionUseCase)
+    private readonly signTransaction: SignXrpTransaction,
   ) {
     this.logger = this.core.getLogger("[SignAndSubmitXrpTransaction]");
   }
@@ -38,7 +38,7 @@ export class SignAndSubmitXrpTransaction {
     account: ProviderAccount,
     networkId: string,
   ): () => Observable<SignFlowStatus> {
-    const sign = this.autofillAndSign.execute(tx, account, networkId);
+    const sign = this.signTransaction.execute(tx, account, networkId);
 
     return () =>
       sign().pipe(

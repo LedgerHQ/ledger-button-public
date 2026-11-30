@@ -12,8 +12,8 @@ import { Left, Right } from "purify-ts";
 
 import { xrpProviderModule } from "./di/xrpProviderModule";
 import { xrpProviderModuleTypes } from "./di/xrpProviderModuleTypes";
-import type { AutofillAndSignXrpTransaction } from "./use-case/AutofillAndSignXrpTransaction";
 import type { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
+import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
 import {
   describeXrpCurrency,
   describeXrpNetwork,
@@ -55,8 +55,8 @@ export class XrpBlockchainProvider implements BlockchainProvider<
   injectWalletProvider(): void {
     this.walletProvider = new XrpWalletProvider(
       this.core,
-      this.container.get<AutofillAndSignXrpTransaction>(
-        xrpProviderModuleTypes.AutofillAndSignTransactionUseCase,
+      this.container.get<SignXrpTransaction>(
+        xrpProviderModuleTypes.SignTransactionUseCase,
       ),
       this.container.get<SignAndSubmitXrpTransaction>(
         xrpProviderModuleTypes.SignAndSubmitTransactionUseCase,

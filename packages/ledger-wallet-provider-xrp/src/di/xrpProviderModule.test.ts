@@ -9,7 +9,6 @@ import {
   createMockCoreFacade,
   XRP_TEST_BLOCKCHAIN_CONFIG,
 } from "../__mocks__/coreFacadeMock";
-import { AutofillAndSignXrpTransaction } from "../use-case/AutofillAndSignXrpTransaction";
 import { BuildXrpContextModule } from "../use-case/BuildXrpContextModule";
 import { SignAndSubmitXrpTransaction } from "../use-case/SignAndSubmitXrpTransaction";
 import { SignXrpTransaction } from "../use-case/SignXrpTransaction";
@@ -38,11 +37,6 @@ describe("xrpProviderModule (per-provider container)", () => {
   });
 
   it.each([
-    [
-      "AutofillAndSignXrpTransaction",
-      xrpProviderModuleTypes.AutofillAndSignTransactionUseCase,
-      AutofillAndSignXrpTransaction,
-    ],
     [
       "SignAndSubmitXrpTransaction",
       xrpProviderModuleTypes.SignAndSubmitTransactionUseCase,

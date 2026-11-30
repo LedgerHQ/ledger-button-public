@@ -1,6 +1,5 @@
 import { ContainerModule } from "inversify";
 
-import { AutofillAndSignXrpTransaction } from "../use-case/AutofillAndSignXrpTransaction";
 import { BuildXrpContextModule } from "../use-case/BuildXrpContextModule";
 import { SignAndSubmitXrpTransaction } from "../use-case/SignAndSubmitXrpTransaction";
 import { SignXrpTransaction } from "../use-case/SignXrpTransaction";
@@ -17,9 +16,6 @@ export function xrpProviderModule() {
     bind(xrpProviderModuleTypes.SignTransactionUseCase).to(SignXrpTransaction);
     bind(xrpProviderModuleTypes.BuildContextModuleUseCase).to(
       BuildXrpContextModule,
-    );
-    bind(xrpProviderModuleTypes.AutofillAndSignTransactionUseCase).to(
-      AutofillAndSignXrpTransaction,
     );
     bind(xrpProviderModuleTypes.SignAndSubmitTransactionUseCase).to(
       SignAndSubmitXrpTransaction,

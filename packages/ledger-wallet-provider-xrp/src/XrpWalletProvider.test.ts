@@ -1,3 +1,4 @@
+import { DeviceActionStatus } from "@ledgerhq/device-management-kit";
 import type {
   ProviderAccount,
   RippledResponse,
@@ -9,19 +10,25 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createMockCoreFacade,
   XRP_TEST_ACCOUNT,
+  XRP_TEST_BLOCKCHAIN_CONFIG,
   XRP_TEST_NETWORK,
   XRP_TEST_NETWORKS,
 } from "./__mocks__/coreFacadeMock";
 import { XrpApiError } from "./model/XrpApiError";
 import type { XrpTransaction } from "./model/XrpTransaction";
-import { AutofillAndSignXrpTransaction } from "./use-case/AutofillAndSignXrpTransaction";
+import type { BuildXrpContextModule } from "./use-case/BuildXrpContextModule";
 import { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
-import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
+import { SignXrpTransaction } from "./use-case/SignXrpTransaction";
 import { runSignFlow } from "./utils/runSignFlow";
 import { serializeForDevice } from "./utils/xrpTransaction";
 import { XrpWalletProvider } from "./XrpWalletProvider";
 
 vi.mock("./utils/runSignFlow", () => ({ runSignFlow: vi.fn() }));
+vi.mock("./device-action/SignXrpTransactionFlowDeviceAction", () => ({
+  SignXrpTransactionFlowDeviceAction: vi.fn(function () {
+    return {};
+  }),
+}));
 
 const PUBLIC_KEY =
   "03430ce12840c76b40f778c7900dc706cedaf6073947a1437179ef8bd402f871af";
@@ -42,7 +49,7 @@ function createApi(
   });
   const api = new XrpWalletProvider(
     core,
-    {} as AutofillAndSignXrpTransaction,
+    {} as SignXrpTransaction,
     {} as SignAndSubmitXrpTransaction,
     networks,
   );
@@ -55,24 +62,34 @@ function createApi(
  * closes the modal's error screen). `beforeRun` runs when the flow starts.
  */
 function createSigningApi(beforeRun?: () => void) {
-  const core = createMockCoreFacade();
-  const signXrp = {
-    execute: vi.fn(() =>
-      of({
-        signType: "transaction",
-        status: "success",
-        data: {
-          xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
-          signingPubKey: PUBLIC_KEY,
-        },
-      }),
-    ),
-  } as unknown as SignXrpTransaction;
-  const autofillAndSign = new AutofillAndSignXrpTransaction(core, signXrp);
+  const completed = {
+    status: DeviceActionStatus.Completed,
+    output: {
+      signature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
+      signingPubKey: PUBLIC_KEY,
+    },
+  };
+  const core = createMockCoreFacade({
+    getDeviceSession: vi.fn(() => ({
+      dmk: {
+        executeDeviceAction: vi.fn(() => ({
+          observable: of(completed),
+          cancel: vi.fn(),
+        })),
+      } as never,
+      sessionId: "session-id",
+      isConnected: true,
+    })),
+  });
+  const signTransaction = new SignXrpTransaction(
+    core,
+    XRP_TEST_BLOCKCHAIN_CONFIG,
+    { execute: vi.fn() } as unknown as BuildXrpContextModule,
+  );
   const api = new XrpWalletProvider(
     core,
-    autofillAndSign,
-    new SignAndSubmitXrpTransaction(core, autofillAndSign),
+    signTransaction,
+    new SignAndSubmitXrpTransaction(core, signTransaction),
     XRP_TEST_NETWORKS,
   );
   api.setSelectedAccount(XRP_TEST_ACCOUNT);
