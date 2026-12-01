@@ -133,6 +133,85 @@ describe("DefaultCalDataSource", () => {
       },
     );
 
+    describe("ripple", () => {
+      const usdcRef = "5553444300000000000000000000000000000000";
+      const usdcToken: CalTokenResponse[number] = {
+        id: `ripple/iou/${usdcRef}:rgm7wcvp9gb4jzhwtetgur4dd74z2xuwhe`,
+        decimals: 38,
+        ticker: "USDC",
+        name: "USDC",
+      };
+
+      it("queries CAL by token_identifier", async () => {
+        vi.mocked(mockNetworkService.get).mockResolvedValue(Right([usdcToken]));
+
+        const result = await dataSource.getTokenInformation(
+          usdcRef,
+          "ripple",
+          "iou",
+        );
+
+        expect(mockNetworkService.get).toHaveBeenCalledWith(
+          `${mockCalUrl}/v1/tokens?token_identifier=${usdcRef}&network=ripple&output=id,name,decimals,ticker,categories,network_external_links`,
+        );
+        expect(result.extract()).toMatchObject({
+          ticker: "USDC",
+          decimals: 38,
+        });
+      });
+
+      it.each(["mpt", "trc10"])(
+        "queries by token_identifier for %s assets",
+        async (assetType) => {
+          vi.mocked(mockNetworkService.get).mockResolvedValue(
+            Right([usdcToken]),
+          );
+
+          await dataSource.getTokenInformation("1002721", "tron", assetType);
+
+          expect(mockNetworkService.get).toHaveBeenCalledWith(
+            expect.stringContaining("token_identifier=1002721&network=tron"),
+          );
+        },
+      );
+
+      it("queries by contract_address for erc20 assets", async () => {
+        vi.mocked(mockNetworkService.get).mockResolvedValue(Right([usdcToken]));
+
+        await dataSource.getTokenInformation("0xabc", "ethereum", "erc20");
+
+        expect(mockNetworkService.get).toHaveBeenCalledWith(
+          expect.stringContaining("contract_address=0xabc&network=ethereum"),
+        );
+      });
+
+      it("returns Left when CAL finds no token", async () => {
+        vi.mocked(mockNetworkService.get).mockResolvedValue(Right([]));
+
+        const result = await dataSource.getTokenInformation(
+          usdcRef,
+          "ripple",
+          "iou",
+        );
+
+        expect(result.isLeft()).toBe(true);
+      });
+
+      it("returns Left when the CAL request fails", async () => {
+        vi.mocked(mockNetworkService.get).mockResolvedValue(
+          Left(new Error("boom")),
+        );
+
+        const result = await dataSource.getTokenInformation(
+          usdcRef,
+          "ripple",
+          "iou",
+        );
+
+        expect(result.isLeft()).toBe(true);
+      });
+    });
+
     it("maps transactionExplorerUrlTemplate to undefined when CAL returns no network_external_links", async () => {
       vi.mocked(mockNetworkService.get).mockResolvedValue(
         Right([

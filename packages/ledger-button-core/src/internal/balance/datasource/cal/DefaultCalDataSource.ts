@@ -16,6 +16,9 @@ import {
   type TokenInformation,
 } from "./calTypes";
 
+// Coin-service sends an asset identifier for this tokens, not a contract address (can be extended to "trc-10" in the future)
+const TOKEN_IDENTIFIER_ASSET_TYPES = new Set(["iou", "mpt"]);
+
 @injectable()
 export class DefaultCalDataSource implements CalDataSource {
   /**
@@ -38,8 +41,13 @@ export class DefaultCalDataSource implements CalDataSource {
   async getTokenInformation(
     tokenAddress: string,
     currencyId: string,
+    assetType?: string,
   ): Promise<Either<Error, TokenInformation>> {
-    const requestUrl = this.buildTokenRequestUrl(tokenAddress, currencyId);
+    const requestUrl = this.buildTokenRequestUrl(
+      tokenAddress,
+      currencyId,
+      assetType,
+    );
     const getTokenInformationResult: Either<Error, CalTokenResponse> =
       await this.networkService.get(requestUrl);
 
@@ -87,8 +95,13 @@ export class DefaultCalDataSource implements CalDataSource {
   private buildTokenRequestUrl(
     tokenAddress: string,
     currencyId: string,
+    assetType?: string,
   ): string {
-    return `${this.config.getCalUrl()}/v1/tokens?contract_address=${tokenAddress}&network=${currencyId}&output=id,name,decimals,ticker,categories,network_external_links`;
+    const calFilter =
+      assetType && TOKEN_IDENTIFIER_ASSET_TYPES.has(assetType)
+        ? "token_identifier"
+        : "contract_address";
+    return `${this.config.getCalUrl()}/v1/tokens?${calFilter}=${tokenAddress}&network=${currencyId}&output=id,name,decimals,ticker,categories,network_external_links`;
   }
 
   private async fetchCurrencyInformation(
