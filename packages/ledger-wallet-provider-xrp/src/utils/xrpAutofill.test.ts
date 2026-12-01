@@ -55,7 +55,9 @@ describe("autofillTransaction", () => {
       account: ACCOUNT,
       ledger_index: "current",
     });
-    expect(request).toHaveBeenCalledWith("server_info", {});
+    expect(request).toHaveBeenCalledWith("server_info", {
+      ledger_index: "current",
+    });
     expect(request).toHaveBeenCalledWith("ledger", {
       ledger_index: "validated",
     });

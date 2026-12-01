@@ -4,7 +4,10 @@ import {
   isRippledResponse,
 } from "@ledgerhq/ledger-wallet-provider-core";
 
-import { XrpSubmitFailedError } from "../model/XrpApiError";
+import {
+  XrpSubmitFailedError,
+  XrpTransactionFailedError,
+} from "../model/XrpApiError";
 
 /**
  * Preliminary results of XRPL `submit` that mean the transaction was taken:
@@ -23,7 +26,10 @@ const ACCEPTED_ENGINE_RESULTS: ReadonlySet<string> = new Set([
  * queued the transaction. Unexpected response shapes are failures too: a
  * success must not be reported on a response that cannot be read.
  */
-export function assertSubmitAccepted(response: BroadcastResponse): void {
+export function assertSubmitAccepted(
+  response: BroadcastResponse,
+  hash: string,
+): void {
   if (isCoinServiceBroadcastResponse(response)) {
     return;
   }
@@ -41,10 +47,21 @@ export function assertSubmitAccepted(response: BroadcastResponse): void {
     throw new XrpSubmitFailedError("response has no engine_result");
   }
   if (!ACCEPTED_ENGINE_RESULTS.has(engine_result)) {
-    const detail =
+    const nodeMessage =
       typeof engine_result_message === "string"
-        ? `${engine_result}: ${engine_result_message}`
-        : engine_result;
-    throw new XrpSubmitFailedError(detail, engine_result);
+        ? engine_result_message
+        : undefined;
+    const detail = nodeMessage
+      ? `${engine_result}: ${nodeMessage}`
+      : engine_result;
+    if (engine_result.startsWith("tec")) {
+      throw new XrpTransactionFailedError(
+        hash,
+        detail,
+        engine_result,
+        nodeMessage,
+      );
+    }
+    throw new XrpSubmitFailedError(detail, engine_result, { nodeMessage });
   }
 }

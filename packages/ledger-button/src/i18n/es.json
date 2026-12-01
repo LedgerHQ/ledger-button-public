@@ -378,6 +378,11 @@
         "title": "La transacción ha fallado.",
         "description": "Tu transacción se ha transmitido a la red, pero no se ha podido ejecutar.",
         "cta1": "Reintentar transacción"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

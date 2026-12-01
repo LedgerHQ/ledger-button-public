@@ -1,16 +1,21 @@
 export type XrpApiErrorCode =
-  "NOT_CONNECTED" | "AUTOFILL_FAILED" | "SUBMIT_FAILED";
+  "NOT_CONNECTED" | "AUTOFILL_FAILED" | "SUBMIT_FAILED" | "TRANSACTION_FAILED";
+
+type XrpApiErrorOptions = ErrorOptions & { nodeMessage?: string };
 
 /** Typed error rejected by the dApp-facing XrpAPI methods. */
 export class XrpApiError extends Error {
+  public readonly nodeMessage?: string;
+
   constructor(
     public readonly code: XrpApiErrorCode,
     message: string,
     public readonly engineResult?: string,
-    options?: ErrorOptions,
+    options?: XrpApiErrorOptions,
   ) {
     super(message, options);
     this.name = "XrpApiError";
+    this.nodeMessage = options?.nodeMessage;
   }
 }
 
@@ -38,7 +43,11 @@ export class XrpAutofillFailedError extends XrpApiError {
 }
 
 export class XrpSubmitFailedError extends XrpApiError {
-  constructor(reason: string, engineResult?: string, options?: ErrorOptions) {
+  constructor(
+    reason: string,
+    engineResult?: string,
+    options?: XrpApiErrorOptions,
+  ) {
     super(
       "SUBMIT_FAILED",
       `XRPL submit failed: ${reason}`,
@@ -55,6 +64,22 @@ export class XrpSubmitFailedError extends XrpApiError {
     return new XrpSubmitFailedError(requestFailureReason(cause), undefined, {
       cause,
     });
+  }
+}
+
+export class XrpTransactionFailedError extends XrpApiError {
+  constructor(
+    public readonly hash: string,
+    reason: string,
+    engineResult: string,
+    nodeMessage?: string,
+  ) {
+    super(
+      "TRANSACTION_FAILED",
+      `XRPL transaction failed: ${reason}`,
+      engineResult,
+      { nodeMessage },
+    );
   }
 }
 

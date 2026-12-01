@@ -378,6 +378,11 @@
         "title": "فشلت المعاملة",
         "description": "تم بث معاملتك إلى الشبكة ولكن فشل تنفيذها.",
         "cta1": "أعد المحاولة للمعاملة"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

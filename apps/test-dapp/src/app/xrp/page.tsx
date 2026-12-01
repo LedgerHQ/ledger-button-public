@@ -41,6 +41,13 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Logs XrpAPI error fields (`code`, `engineResult`, `hash`), not just the message. */
+function errorDetails(error: unknown): unknown {
+  return error instanceof Error && "code" in error
+    ? { ...error, message: error.message }
+    : errorMessage(error);
+}
+
 export default function XrpPage() {
   const { isInitialized } = useProviders();
   const mockServer = useMockServerContext();
@@ -116,7 +123,7 @@ export default function XrpPage() {
         log("result", label, value);
         return value;
       } catch (error) {
-        log("error", label, errorMessage(error));
+        log("error", label, errorDetails(error));
         return null;
       } finally {
         setIsBusy(false);

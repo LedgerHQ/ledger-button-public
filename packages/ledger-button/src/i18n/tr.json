@@ -378,6 +378,11 @@
         "title": "İşlem başarısız",
         "description": "İşleminiz ağa yayımlandı ancak gerçekleştirilemedi.",
         "cta1": "İşlemi tekrar dene"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

@@ -3,6 +3,7 @@ import type {
   RippledResponse,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import { decode } from "ripple-binary-codec";
+import { of } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -331,13 +332,41 @@ describe("XrpWalletProvider", () => {
       LastLedgerSequence: 100,
     };
 
+    /**
+     * The device signs, and the mocked flow runs the use case like the real
+     * one: resolves on a mapped success, rejects on an error status (as when
+     * the user closes the modal's error screen).
+     */
     function createSignedApi(submitResponse: unknown) {
-      const { api, core } = createApi();
+      const core = createMockCoreFacade();
+      const signXrp = {
+        execute: vi.fn(() =>
+          of({
+            signType: "transaction",
+            status: "success",
+            data: {
+              xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
+              signingPubKey: PUBLIC_KEY,
+            },
+          }),
+        ),
+      } as unknown as SignXrpTransaction;
+      const api = new XrpWalletProvider(core, signXrp, XRP_TEST_NETWORKS);
       api.setSelectedAccount(XRP_TEST_ACCOUNT);
-      vi.mocked(runSignFlow).mockResolvedValue({
-        xrpSignature: new Uint8Array([0x30, 0x45, 0x02, 0x21]),
-        signingPubKey: PUBLIC_KEY,
-      });
+      vi.mocked(runSignFlow).mockImplementation(
+        ({ runUseCase, mapResult }) =>
+          new Promise((resolve, reject) => {
+            runUseCase().subscribe((status) => {
+              if (status.status === "error") {
+                reject(status.error);
+                return;
+              }
+              if (status.status !== "success") return;
+              const result = mapResult(status.data);
+              if (result !== undefined) resolve(result);
+            });
+          }),
+      );
       vi.mocked(core.broadcastRPC).mockResolvedValue(submitResponse as never);
       return { api, core };
     }
@@ -352,7 +381,7 @@ describe("XrpWalletProvider", () => {
       expect(hash).toMatch(/^[0-9A-F]{64}$/);
     });
 
-    it("registers the pending transaction and reports completion with the signed payload", async () => {
+    it("submits inside the sign flow and reports completion with the signed payload", async () => {
       const { api, core } = createSignedApi({
         result: { status: "success", engine_result: "tesSUCCESS" },
       });
@@ -364,16 +393,9 @@ describe("XrpWalletProvider", () => {
 
       const { hash } = await api.signAndSubmit(TX);
 
-      expect(core.trackBroadcastedTransaction).toHaveBeenCalledWith(
-        {
-          signType: "transaction",
-          status: "success",
-          data: expect.objectContaining({
-            hash,
-            rawTransaction: signedPayload,
-          }),
-        },
-        { family: "xrp", value: "1000000" },
+      // The flow registers the pending transaction, with the amount.
+      expect(runSignFlow).toHaveBeenCalledWith(
+        expect.objectContaining({ trackingValue: "1000000" }),
       );
       expect(core.trackTransactionCompleted).toHaveBeenCalledWith({
         family: "xrp",
@@ -421,6 +443,22 @@ describe("XrpWalletProvider", () => {
       expect(onError).toHaveBeenCalledWith(expect.any(XrpApiError));
       expect(core.trackTransactionCompleted).not.toHaveBeenCalled();
       expect(core.trackBroadcastedTransaction).not.toHaveBeenCalled();
+    });
+
+    it("rejects a tec* result with TRANSACTION_FAILED and the transaction hash, and logs it", async () => {
+      const { api, core } = createSignedApi({
+        result: { status: "success", engine_result: "tecUNFUNDED_PAYMENT" },
+      });
+      const logger = vi.mocked(core.getLogger).mock.results[0]?.value;
+
+      await expect(api.signAndSubmit(TX)).rejects.toMatchObject({
+        code: "TRANSACTION_FAILED",
+        hash: expect.stringMatching(/^[0-9A-F]{64}$/),
+      });
+      expect(logger.warn).toHaveBeenCalledWith(
+        "XRPL submit rejected",
+        expect.objectContaining({ engineResult: "tecUNFUNDED_PAYMENT" }),
+      );
     });
 
     it("rejects with SUBMIT_FAILED when the backend request rejects", async () => {
