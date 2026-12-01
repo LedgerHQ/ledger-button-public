@@ -139,16 +139,22 @@ export class FetchTransactionHistoryUseCase {
     if (entry.asset.isNative) {
       return nativeAssetInfo;
     }
-    return this.resolveTokenAssetInfo(entry.asset.contractAddress, currencyId);
+    return this.resolveTokenAssetInfo(
+      entry.asset.contractAddress,
+      currencyId,
+      entry.asset.assetType,
+    );
   }
 
   private async resolveTokenAssetInfo(
     contractAddress: string,
     currencyId: string,
+    assetType: string,
   ): Promise<AssetInfo> {
     const tokenInfoResult = await this.calDataSource.getTokenInformation(
       contractAddress,
       currencyId,
+      assetType,
     );
 
     return tokenInfoResult.caseOf({

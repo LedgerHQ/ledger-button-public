@@ -251,6 +251,7 @@ describe("FetchTransactionHistoryUseCase", () => {
       const tokenAsset: TransactionHistoryEntryAsset = {
         isNative: false,
         contractAddress: "0xcontract",
+        assetType: "erc20",
       };
       mockDataSource.getTransactions.mockResolvedValue(
         Right(
@@ -284,7 +285,11 @@ describe("FetchTransactionHistoryUseCase", () => {
             makeEntry({
               senders: [testAddress],
               value: "5000000",
-              asset: { isNative: false, contractAddress: "0xunknown" },
+              asset: {
+                isNative: false,
+                contractAddress: "0xunknown",
+                assetType: "erc20",
+              },
             }),
           ),
         ),

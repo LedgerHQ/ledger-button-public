@@ -160,17 +160,17 @@ describe("DefaultCalDataSource", () => {
         });
       });
 
-      it.each(["mpt", "trc10"])(
+      it.each(["iou", "mpt"])(
         "queries by token_identifier for %s assets",
         async (assetType) => {
           vi.mocked(mockNetworkService.get).mockResolvedValue(
             Right([usdcToken]),
           );
 
-          await dataSource.getTokenInformation("1002721", "tron", assetType);
+          await dataSource.getTokenInformation("REF", "ripple", assetType);
 
           expect(mockNetworkService.get).toHaveBeenCalledWith(
-            expect.stringContaining("token_identifier=1002721&network=tron"),
+            expect.stringContaining("token_identifier=REF&network=ripple"),
           );
         },
       );
