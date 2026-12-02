@@ -6,7 +6,8 @@ import {
 } from "./floating-button-tooltip-utils";
 
 const i18n = {
-  pendingHoverTemplate: "{count} pending",
+  pendingHoverOne: "1 pending",
+  pendingHoverOther: "{count} pending",
   newTransactionPendingText: "New pending",
   validatedOne: "1 validated",
   validatedOther: "{count} validated",
@@ -41,4 +42,16 @@ describe("resolveTooltipContent", () => {
       expect(content).toBe(expected);
     },
   );
+
+  it.each([
+    [1, "1 pending"],
+    [4, "4 pending"],
+  ])("with %i pending, says %s", (pendingCount, expected) => {
+    const { content } = resolveTooltipContent(
+      { ...celebration, celebrationOpen: false, pendingCount },
+      i18n,
+    );
+
+    expect(content).toBe(expected);
+  });
 });

@@ -12,6 +12,7 @@
       "ariaLabel": "เปิดเมนูบัญชี Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "คุณมี {count} ธุรกรรมที่ค้างอยู่",
+      "pendingTransactionsHoverOne": "You have 1 pending transaction",
       "newTransactionPending": "ธุรกรรมใหม่กำลังรอดำเนินการ",
       "transactionsValidatedOne": "ธุรกรรม 1 รายการได้รับการตรวจสอบแล้ว",
       "transactionsValidatedOther": "{count} ธุรกรรมได้รับการตรวจสอบแล้ว",

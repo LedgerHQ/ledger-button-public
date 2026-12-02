@@ -9,7 +9,8 @@ export type TooltipState = {
 };
 
 export type TooltipI18n = {
-  pendingHoverTemplate: string;
+  pendingHoverOne: string;
+  pendingHoverOther: string;
   newTransactionPendingText: string;
   validatedOne: string;
   validatedOther: string;
@@ -17,8 +18,13 @@ export type TooltipI18n = {
   failedOther: string;
 };
 
-function formatTemplate(template: string, count: number): string {
-  return template.replace("{count}", String(count));
+function formatContent(
+  count: number,
+  forms: { one: string; other: string },
+): string {
+  return count === 1
+    ? forms.one
+    : forms.other.replace("{count}", String(count));
 }
 
 export function resolveTooltipContent(
@@ -33,19 +39,22 @@ export function resolveTooltipContent(
   if (state.dismissingContent) {
     content = state.dismissingContent;
   } else if (state.celebrationOpen && state.failedCount > 0) {
-    content =
-      state.failedCount === 1
-        ? i18n.failedOne
-        : formatTemplate(i18n.failedOther, state.failedCount);
+    content = formatContent(state.failedCount, {
+      one: i18n.failedOne,
+      other: i18n.failedOther,
+    });
   } else if (state.celebrationOpen && state.validatedCount > 0) {
-    content =
-      state.validatedCount === 1
-        ? i18n.validatedOne
-        : formatTemplate(i18n.validatedOther, state.validatedCount);
+    content = formatContent(state.validatedCount, {
+      one: i18n.validatedOne,
+      other: i18n.validatedOther,
+    });
   } else if (state.postCloseTooltipOpen) {
     content = i18n.newTransactionPendingText;
   } else {
-    content = formatTemplate(i18n.pendingHoverTemplate, state.pendingCount);
+    content = formatContent(state.pendingCount, {
+      one: i18n.pendingHoverOne,
+      other: i18n.pendingHoverOther,
+    });
   }
 
   return { content, isControlled };

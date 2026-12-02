@@ -12,6 +12,7 @@
       "ariaLabel": "Abrir el menú de la cuenta de Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "Tienes {count} transacciones pendientes",
+      "pendingTransactionsHoverOne": "You have 1 pending transaction",
       "newTransactionPending": "Nueva transacción pendiente",
       "transactionsValidatedOne": "1 transacción ha sido validada",
       "transactionsValidatedOther": "{count} transacciones han sido validadas",

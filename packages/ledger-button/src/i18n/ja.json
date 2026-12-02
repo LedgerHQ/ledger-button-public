@@ -12,6 +12,7 @@
       "ariaLabel": "Ledgerアカウントメニューを開く",
       "label": "Ledger",
       "pendingTransactionsHover": "{count}件のトランザクション保留中があります。",
+      "pendingTransactionsHoverOne": "You have 1 pending transaction",
       "newTransactionPending": "保留中の新規トランザクション",
       "transactionsValidatedOne": "1件のトランザクションを検証済みです",
       "transactionsValidatedOther": "{count}件のトランザクションを検証済みです",

@@ -12,6 +12,7 @@
       "ariaLabel": "Ledger-Kontomenü öffnen",
       "label": "Ledger",
       "pendingTransactionsHover": "Du hast {count} ausstehende Transaktionen",
+      "pendingTransactionsHoverOne": "You have 1 pending transaction",
       "newTransactionPending": "Neue Transaktion ausstehend",
       "transactionsValidatedOne": "Eine Transaktion wurde validiert",
       "transactionsValidatedOther": "{count} Transaktionen wurden validiert",

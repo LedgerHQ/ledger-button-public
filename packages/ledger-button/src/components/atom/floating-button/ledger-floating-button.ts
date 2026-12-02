@@ -252,7 +252,10 @@ export class LedgerFloatingButton extends LitElement {
           delayTooltipOpen: this.badgeAnimCtrl?.delayTooltipOpen ?? false,
         },
         {
-          pendingHoverTemplate:
+          pendingHoverOne:
+            i18n?.pendingTransactionsHoverOne ??
+            "You have 1 pending transaction",
+          pendingHoverOther:
             i18n?.pendingTransactionsHover ??
             "You have {count} pending transactions",
           newTransactionPendingText:
