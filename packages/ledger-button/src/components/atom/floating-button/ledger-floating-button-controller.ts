@@ -1,12 +1,12 @@
-import { type PendingTransaction } from "@ledgerhq/ledger-wallet-provider-core";
+import {
+  type Account,
+  type PendingTransaction,
+} from "@ledgerhq/ledger-wallet-provider-core";
 import { ReactiveController, ReactiveControllerHost } from "lit";
 import { Subscription } from "rxjs";
 
 import { CoreContext } from "../../../context/core-context";
-import {
-  type AccountIdentity,
-  belongsToAccount,
-} from "../../../shared/pending-transaction-account-filter";
+import { belongsToAccount } from "../../../shared/pending-transaction-account-filter";
 import type { TransactionConfirmationNotification } from "../../../types/transaction-confirmation-notification";
 
 const MODAL_OPEN_EVENT = "ledger-core-modal-open";
@@ -42,7 +42,7 @@ export class FloatingButtonController implements ReactiveController {
   private _postCloseTimer: ReturnType<typeof setTimeout> | null = null;
   // One selected account per chain: a transaction signed on XRP must show
   // while the UI displays the Ethereum account.
-  private _selectedAccounts: AccountIdentity[] = [];
+  private _selectedAccounts: Account[] = [];
   private _latestPendingTxs: PendingTransaction[] = [];
 
   constructor(
@@ -178,8 +178,8 @@ export class FloatingButtonController implements ReactiveController {
     });
   }
 
-  private handleSelectedAccountsChange(nextAccounts: AccountIdentity[]): void {
-    const identity = (accounts: AccountIdentity[]) =>
+  private handleSelectedAccountsChange(nextAccounts: Account[]): void {
+    const identity = (accounts: Account[]) =>
       accounts
         .map(({ freshAddress, currencyId }) => `${currencyId}:${freshAddress}`)
         .sort()
@@ -187,9 +187,7 @@ export class FloatingButtonController implements ReactiveController {
 
     if (identity(nextAccounts) === identity(this._selectedAccounts)) return;
 
-    this._selectedAccounts = nextAccounts.map(
-      ({ freshAddress, currencyId }) => ({ freshAddress, currencyId }),
-    );
+    this._selectedAccounts = nextAccounts;
 
     this._previousPendingCount = undefined;
     this._pendingIncreasedWhileModalOpen = false;
