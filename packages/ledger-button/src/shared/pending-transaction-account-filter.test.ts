@@ -1,10 +1,10 @@
-import type { PendingTransaction } from "@ledgerhq/ledger-wallet-provider-core";
+import type {
+  Account,
+  PendingTransaction,
+} from "@ledgerhq/ledger-wallet-provider-core";
 import { describe, expect, it } from "vitest";
 
-import {
-  type AccountIdentity,
-  belongsToAccount,
-} from "./pending-transaction-account-filter";
+import { belongsToAccount } from "./pending-transaction-account-filter";
 
 function createPendingTx(
   overrides: Partial<PendingTransaction> = {},
@@ -24,10 +24,10 @@ function createPendingTx(
   };
 }
 
-const ethereumAccount: AccountIdentity = {
+const ethereumAccount = {
   freshAddress: "0xabc123",
   currencyId: "ethereum",
-};
+} as Account;
 
 describe("belongsToAccount", () => {
   it("returns true when both freshAddress and currencyId match", () => {

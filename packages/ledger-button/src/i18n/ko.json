@@ -12,9 +12,12 @@
       "ariaLabel": "Ledger 계정 메뉴 열기",
       "label": "Ledger",
       "pendingTransactionsHover": "대기 중인 트랜잭션이 {count} 건 있습니다.",
+      "pendingTransactionsHoverOne": "You have 1 pending transaction",
       "newTransactionPending": "새 트랜잭션 보류 중",
       "transactionsValidatedOne": "1건의 트랜잭션이 승인되었습니다",
-      "transactionsValidatedOther": "{count}건의 트랜잭션이 승인되었습니다."
+      "transactionsValidatedOther": "{count}건의 트랜잭션이 승인되었습니다.",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "전송됨",
@@ -285,6 +288,10 @@
       "validated": {
         "title": "승인 완료",
         "description": "블록체인에서 트랜잭션 검증이 완료되었습니다"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },

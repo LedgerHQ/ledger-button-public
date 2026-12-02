@@ -7,7 +7,7 @@ import { classMap } from "lit/directives/class-map.js";
 
 import { tailwindElement } from "../../../tailwind-element";
 
-export type FloatingButtonBadgeVariant = "pending" | "validated";
+export type FloatingButtonBadgeVariant = "pending" | "validated" | "failed";
 
 const badgeSurfaceVariants = cva(
   "inline-flex h-24 min-w-24 items-center justify-center rounded-full",
@@ -16,6 +16,7 @@ const badgeSurfaceVariants = cva(
       variant: {
         pending: "bg-error-strong body-2-semi-bold text-white",
         validated: "bg-success-strong",
+        failed: "bg-error-strong",
       },
     },
     defaultVariants: {
@@ -53,11 +54,11 @@ export class LedgerFloatingButtonBadge extends LitElement {
   }
 
   override render() {
-    if (this.variant === "validated") {
+    if (this.variant === "validated" || this.variant === "failed") {
       return html`
         <span class=${classMap(this.badgeSurfaceClasses)} aria-hidden="true">
           <ledger-icon
-            type="check"
+            type=${this.variant === "failed" ? "close" : "check"}
             .size=${16}
             fillColor="white"
           ></ledger-icon>

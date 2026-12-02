@@ -24,7 +24,7 @@ import {
 import { type HydratePendingTransactionsWithFiatUseCase } from "../use-case/HydratePendingTransactionsWithFiatUseCase";
 import { type PendingTransactionController } from "./PendingTransactionController";
 
-const POLLING_INTERVAL_MS = 10_000;
+export const POLLING_INTERVAL_MS = 5_000;
 
 @injectable()
 export class DefaultPendingTransactionController
@@ -102,11 +102,19 @@ export class DefaultPendingTransactionController
     return subject;
   }
 
-  private settleBroadcastTracking(hash: string): void {
-    const subject = this.broadcastTracking.get(hash);
-    const current = subject?.value;
-    if (!subject || !current) return;
-    subject.next({ ...current, state: "validated" });
+  // A transaction restored after a page reload was never registered here.
+  private settleBroadcastTracking(
+    tx: PendingTransaction | undefined,
+    hash: string,
+    failed: boolean,
+  ): void {
+    const subject = this.broadcastTrackingFor(hash);
+    subject.next({
+      hash,
+      explorerUrl: tx?.explorerUrl,
+      ...subject.value,
+      state: failed ? "failed" : "validated",
+    });
   }
 
   private startPollingWhenAccountAvailable(): void {
@@ -171,9 +179,13 @@ export class DefaultPendingTransactionController
     settledOutcomes: SettledPendingTransactionOutcome[],
   ): PendingTransaction[] {
     const settledHashes = new Set(settledOutcomes.map(({ hash }) => hash));
-    for (const hash of settledHashes) {
+    for (const { hash, failed } of settledOutcomes) {
       this.storageService.remove(hash);
-      this.settleBroadcastTracking(hash);
+      this.settleBroadcastTracking(
+        pending.find((tx) => tx.hash === hash),
+        hash,
+        failed,
+      );
     }
     return pending.filter((tx) => settledHashes.has(tx.hash));
   }

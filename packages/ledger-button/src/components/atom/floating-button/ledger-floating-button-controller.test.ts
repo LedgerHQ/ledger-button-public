@@ -3,7 +3,7 @@
  */
 import type { PendingTransaction } from "@ledgerhq/ledger-wallet-provider-core";
 import type { ReactiveControllerHost } from "lit";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, EMPTY, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CoreContext } from "../../../context/core-context";
@@ -57,6 +57,7 @@ describe("FloatingButtonController", () => {
         .mockReturnValue(pendingTxSubject.asObservable()),
       getSelectedAccount: vi.fn().mockReturnValue({ id: "acc-1" }),
       getActiveSelectedAccount: vi.fn().mockReturnValue({ id: "acc-1" }),
+      observeBroadcastedTransaction: vi.fn().mockReturnValue(EMPTY),
     } as unknown as CoreContext;
 
     controller = new FloatingButtonController(host, core);
@@ -125,6 +126,51 @@ describe("FloatingButtonController", () => {
       expect(controller.validatedCelebrationOpen).toBe(false);
       expect(controller.validatedCount).toBe(0);
       expect(controller.pendingTransactionCount).toBe(0);
+    });
+  });
+
+  describe("failed celebration", () => {
+    it("celebrates a failure when a settled transaction failed on chain", () => {
+      vi.mocked(core.observeBroadcastedTransaction).mockImplementation(
+        (hash) =>
+          hash === "0xa"
+            ? of({ hash, state: "failed" as const })
+            : of({ hash, state: "validated" as const }),
+      );
+      pendingTxSubject.next([
+        createPendingTx({ hash: "0xa" }),
+        createPendingTx({ hash: "0xb" }),
+      ]);
+      controller.hostConnected();
+
+      pendingTxSubject.next([]);
+
+      expect(controller.validatedCount).toBe(2);
+      expect(controller.failedCount).toBe(1);
+      expect(controller.finalVariant).toBe("failed");
+    });
+
+    it("keeps the validated celebration when the outcome is unknown", () => {
+      pendingTxSubject.next([createPendingTx()]);
+      controller.hostConnected();
+
+      pendingTxSubject.next([]);
+
+      expect(controller.failedCount).toBe(0);
+      expect(controller.finalVariant).toBe("validated");
+    });
+
+    it("resets the failed count when the celebration is cleared", () => {
+      vi.mocked(core.observeBroadcastedTransaction).mockReturnValue(
+        of({ hash: "0xpending1", state: "failed" as const }),
+      );
+      pendingTxSubject.next([createPendingTx()]);
+      controller.hostConnected();
+      pendingTxSubject.next([]);
+
+      controller.clearValidatedCelebration();
+
+      expect(controller.failedCount).toBe(0);
     });
   });
 
@@ -236,6 +282,41 @@ describe("FloatingButtonController", () => {
       expect(controller.pendingTransactionCount).toBe(0);
       expect(controller.validatedCelebrationOpen).toBe(true);
       expect(controller.validatedCount).toBe(1);
+    });
+  });
+
+  describe("pending transactions on several chains", () => {
+    const xrpAccount = { freshAddress: "rXrp111", currencyId: "ripple" };
+
+    it("counts a pending transaction of any selected account, not only the active one", () => {
+      contextSubject.next({
+        activeFamily: "ethereum",
+        selectedAccounts: new Map<string, unknown>([
+          ["ethereum", account1],
+          ["xrp", xrpAccount],
+        ]),
+      });
+      controller.hostConnected();
+
+      pendingTxSubject.next([
+        createPendingTx({
+          hash: "0xrp",
+          address: xrpAccount.freshAddress,
+          ledgerId: xrpAccount.currencyId,
+        }),
+      ]);
+
+      expect(controller.pendingTransactionCount).toBe(1);
+    });
+
+    it("still ignores a transaction of an account that is not selected", () => {
+      controller.hostConnected();
+
+      pendingTxSubject.next([
+        createPendingTx({ address: "rOther", ledgerId: "ripple" }),
+      ]);
+
+      expect(controller.pendingTransactionCount).toBe(0);
     });
   });
 

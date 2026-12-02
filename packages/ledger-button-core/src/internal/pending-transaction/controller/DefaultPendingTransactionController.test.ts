@@ -8,7 +8,10 @@ import type { ContextService } from "@internal/context/service/ContextService";
 import type { PendingTransaction } from "../model/PendingTransaction";
 import type { ConfirmPendingTransactionsUseCase } from "../use-case/ConfirmPendingTransactionsUseCase";
 import type { HydratePendingTransactionsWithFiatUseCase } from "../use-case/HydratePendingTransactionsWithFiatUseCase";
-import { DefaultPendingTransactionController } from "./DefaultPendingTransactionController";
+import {
+  DefaultPendingTransactionController,
+  POLLING_INTERVAL_MS,
+} from "./DefaultPendingTransactionController";
 
 function createMockLogger() {
   return {
@@ -179,7 +182,7 @@ describe("DefaultPendingTransactionController", () => {
       mockStorageService._store.push(tx);
 
       controller.track();
-      vi.advanceTimersByTime(10_000);
+      vi.advanceTimersByTime(POLLING_INTERVAL_MS);
 
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledTimes(1);
     });
@@ -193,12 +196,12 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockStorageService.remove).toHaveBeenCalledWith("0x111");
 
       mockCheckPendingStatus.execute.mockClear();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).not.toHaveBeenCalled();
     });
 
@@ -209,10 +212,10 @@ describe("DefaultPendingTransactionController", () => {
       mockCheckPendingStatus.execute.mockResolvedValue(Right([]));
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledTimes(1);
 
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledTimes(2);
     });
 
@@ -224,10 +227,10 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       mockCheckPendingStatus.execute.mockClear();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).not.toHaveBeenCalled();
 
       const tx2 = createPendingTx({ hash: "0x222" });
@@ -235,7 +238,7 @@ describe("DefaultPendingTransactionController", () => {
       mockCheckPendingStatus.execute.mockResolvedValue(Right([]));
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledTimes(1);
     });
   });
@@ -277,7 +280,7 @@ describe("DefaultPendingTransactionController", () => {
         mockFetchSelectedAccount as unknown as FetchSelectedAccountUseCase,
       );
 
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).not.toHaveBeenCalled();
     });
 
@@ -297,13 +300,13 @@ describe("DefaultPendingTransactionController", () => {
         mockFetchSelectedAccount as unknown as FetchSelectedAccountUseCase,
       );
 
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).not.toHaveBeenCalled();
 
       skeletonCtx.getContext.mockReturnValue(hydratedContext);
       skeletonCtx._contextSubject.next(hydratedContext);
 
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).toHaveBeenCalled();
     });
 
@@ -321,8 +324,64 @@ describe("DefaultPendingTransactionController", () => {
         mockFetchSelectedAccount as unknown as FetchSelectedAccountUseCase,
       );
 
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).toHaveBeenCalled();
+    });
+  });
+
+  describe("broadcast tracking", () => {
+    it.each([
+      [false, "validated"],
+      [true, "failed"],
+    ] as const)(
+      "settles a transaction with failed=%s as %s",
+      async (failed, state) => {
+        const tx = createPendingTx({ hash: "0x111" });
+        mockCheckPendingStatus.execute.mockResolvedValue(
+          Right([{ hash: "0x111", failed }]),
+        );
+        const states: string[] = [];
+        controller
+          .observeBroadcastedTransaction("0x111")
+          .subscribe((tracking) => states.push(tracking.state));
+
+        controller.registerBroadcastedTransaction(tx);
+        await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
+
+        expect(states).toEqual(["processing", state]);
+      },
+    );
+
+    it("settles a transaction restored after a page reload", async () => {
+      const storageWithData = createMockStorageService();
+      storageWithData._store.push(
+        createPendingTx({
+          hash: "0x111",
+          explorerUrl: "https://explorer/0x111",
+        }),
+      );
+      mockCheckPendingStatus.execute.mockResolvedValue(
+        Right([{ hash: "0x111", failed: true }]),
+      );
+      const restoredController = new DefaultPendingTransactionController(
+        createMockLoggerFactory(),
+        storageWithData,
+        mockCheckPendingStatus as unknown as ConfirmPendingTransactionsUseCase,
+        mockContextService,
+        mockHydrateUseCase as unknown as HydratePendingTransactionsWithFiatUseCase,
+        mockFetchSelectedAccount as unknown as FetchSelectedAccountUseCase,
+      );
+
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
+
+      const tracking = await firstValueFrom(
+        restoredController.observeBroadcastedTransaction("0x111"),
+      );
+      expect(tracking).toEqual({
+        hash: "0x111",
+        explorerUrl: "https://explorer/0x111",
+        state: "failed",
+      });
     });
   });
 
@@ -341,7 +400,7 @@ describe("DefaultPendingTransactionController", () => {
         .subscribe((value) => emissions.push(value));
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(emissions.at(-1)).toEqual([]);
       expect(mockStorageService.remove).toHaveBeenCalledWith("0x111");
@@ -360,7 +419,7 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockFetchSelectedAccount.execute).toHaveBeenCalledTimes(1);
     });
@@ -372,7 +431,7 @@ describe("DefaultPendingTransactionController", () => {
       mockCheckPendingStatus.execute.mockResolvedValue(Right([]));
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockFetchSelectedAccount.execute).not.toHaveBeenCalled();
     });
@@ -390,12 +449,12 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockFetchSelectedAccount.execute).toHaveBeenCalledTimes(1);
 
       mockCheckPendingStatus.execute.mockResolvedValue(Right([]));
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledTimes(2);
     });
@@ -411,11 +470,11 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockStorageService.remove).not.toHaveBeenCalled();
 
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledTimes(2);
     });
 
@@ -429,7 +488,7 @@ describe("DefaultPendingTransactionController", () => {
       });
 
       controller.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledWith(
         "ethereum",
@@ -479,7 +538,7 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       solanaController.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledWith(
         "solana",
@@ -516,7 +575,7 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       mixedController.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockCheckPendingStatus.execute).toHaveBeenCalledWith(
         "ethereum",
@@ -576,7 +635,7 @@ describe("DefaultPendingTransactionController", () => {
       );
 
       mixedController.track();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL_MS);
 
       expect(mockFetchSelectedAccount.execute).toHaveBeenCalledWith("solana");
       expect(mockFetchSelectedAccount.execute).not.toHaveBeenCalledWith(

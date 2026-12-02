@@ -632,4 +632,27 @@ describe("SignTransactionController screens and actions", () => {
     expect(closeModal).toHaveBeenCalledOnce();
     openSpy.mockRestore();
   });
+
+  it("shows a transaction that failed on chain as failed", () => {
+    const broadcast = new Subject<BroadcastTracking>();
+    vi.mocked(core.observeBroadcastedTransaction).mockReturnValue(broadcast);
+    controller.startSigning(intent);
+    signFlow.next({
+      signType: "transaction",
+      status: "success",
+      data: {
+        hash: "H",
+        rawTransaction: new Uint8Array(),
+        signedRawTransaction: "S",
+      },
+    });
+
+    broadcast.next({ hash: "H", state: "failed", explorerUrl: "https://e/H" });
+
+    if (controller.state.screen !== "success") {
+      throw new Error("Expected success state");
+    }
+    expect(controller.state.broadcast?.state).toBe("failed");
+    expect(controller.state.status.cta2?.label).toBe("View");
+  });
 });

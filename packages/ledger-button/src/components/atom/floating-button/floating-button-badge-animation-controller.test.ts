@@ -89,6 +89,60 @@ describe("BadgeAnimationController", () => {
     });
   });
 
+  describe("failed celebration", () => {
+    it("ends on the failed variant when the celebration is a failure", async () => {
+      syncAndFlush(ctrl, { ...IDLE, hasPending: true });
+      await drainMicrotasks();
+
+      ctrl.sync(true, false, false, false, "failed");
+      ctrl.flush();
+      await drainMicrotasks();
+
+      expect(ctrl.isAnimating).toBe(false);
+      expect(ctrl.animatedVariant).toBe("failed");
+      expect(ctrl.resolvedBadgeVariant).toBe("failed");
+    });
+
+    it.each([
+      ["after", true],
+      ["during", false],
+    ])(
+      "shows a failure that settles %s the validated animation",
+      async (_, waitForAnimation) => {
+        syncAndFlush(ctrl, { ...IDLE, hasPending: true });
+        await drainMicrotasks();
+        ctrl.sync(true, true, false, false, "validated");
+        ctrl.flush();
+        if (waitForAnimation) await drainMicrotasks();
+
+        ctrl.sync(true, false, false, false, "failed");
+        ctrl.flush();
+        await drainMicrotasks();
+
+        expect(ctrl.resolvedBadgeVariant).toBe("failed");
+      },
+    );
+
+    it("goes back from the failed variant to pending when transactions remain", () => {
+      ctrl.sync(true, true, false, false, "failed");
+      ctrl.flush();
+
+      syncAndFlush(ctrl, { ...IDLE, hasPending: true });
+
+      expect(ctrl.isAnimating).toBe(true);
+      expect(ctrl.animatedVariant).toBe("failed");
+    });
+
+    it("exits from the failed variant when the celebration ends", () => {
+      ctrl.sync(true, false, false, false, "failed");
+      ctrl.flush();
+
+      syncAndFlush(ctrl, IDLE);
+
+      expect(ctrl.animatedVariant).toBe("failed");
+    });
+  });
+
   describe("celebration transitions", () => {
     it("should transition to validated when celebration starts", () => {
       syncAndFlush(ctrl, { ...IDLE, hasPending: true });

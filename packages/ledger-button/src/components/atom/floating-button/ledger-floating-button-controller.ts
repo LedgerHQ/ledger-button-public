@@ -1,16 +1,15 @@
 import {
-  getActiveSelectedAccount,
+  type Account,
   type PendingTransaction,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import { ReactiveController, ReactiveControllerHost } from "lit";
 import { Subscription } from "rxjs";
 
 import { CoreContext } from "../../../context/core-context";
-import {
-  type AccountIdentity,
-  belongsToAccount,
-} from "../../../shared/pending-transaction-account-filter";
+import type { LanguageContext } from "../../../context/language-context";
+import { belongsToAccount } from "../../../shared/pending-transaction-account-filter";
 import type { TransactionConfirmationNotification } from "../../../types/transaction-confirmation-notification";
+import { I18nTooltip, type TooltipState } from "./floating-button-i18n-tooltip";
 
 const MODAL_OPEN_EVENT = "ledger-core-modal-open";
 const MODAL_CLOSE_EVENT = "ledger-core-modal-close";
@@ -33,6 +32,7 @@ export class FloatingButtonController implements ReactiveController {
   postClosePendingTooltipOpen = false;
   validatedCelebrationOpen = false;
   validatedCount = 0;
+  failedCount = 0;
   frozenBadgeCount: number | null = null;
   dismissingTooltipContent: string | null = null;
 
@@ -42,7 +42,9 @@ export class FloatingButtonController implements ReactiveController {
   private _previousPendingCount: number | undefined;
   private _dismissTimer: ReturnType<typeof setTimeout> | null = null;
   private _postCloseTimer: ReturnType<typeof setTimeout> | null = null;
-  private _selectedAccount: AccountIdentity | undefined;
+  // One selected account per chain: a transaction signed on XRP must show
+  // while the UI displays the Ethereum account.
+  private _selectedAccounts: Account[] = [];
   private _latestPendingTxs: PendingTransaction[] = [];
 
   constructor(
@@ -77,6 +79,7 @@ export class FloatingButtonController implements ReactiveController {
     this.pendingTxSubscription?.unsubscribe();
     this.validatedCelebrationOpen = false;
     this.validatedCount = 0;
+    this.failedCount = 0;
     this.clearDismissTimer();
     this.clearPostCloseTimer();
   }
@@ -93,12 +96,34 @@ export class FloatingButtonController implements ReactiveController {
     return this._modalIsOpen;
   }
 
-  handleTooltipAutoHide(fallbackText: string): void {
+  private get tooltipState(): TooltipState {
+    return {
+      dismissingContent: this.dismissingTooltipContent,
+      celebrationOpen: this.validatedCelebrationOpen,
+      validatedCount: this.validatedCount,
+      failedCount: this.failedCount,
+      postCloseTooltipOpen: this.postClosePendingTooltipOpen,
+      pendingCount: this.pendingTransactionCount,
+    };
+  }
+
+  getTooltipContent(
+    languages: LanguageContext | undefined,
+    delayTooltipOpen: boolean,
+  ): { content: string; isControlled: boolean } {
+    return new I18nTooltip(
+      languages?.currentTranslation?.common?.floatingButton,
+    ).resolve(this.tooltipState, { delayTooltipOpen });
+  }
+
+  handleTooltipAutoHide(languages: LanguageContext | undefined): void {
     if (this.validatedCelebrationOpen) {
       this.clearValidatedCelebration();
       return;
     }
-    this.dismissingTooltipContent = fallbackText;
+    this.dismissingTooltipContent = new I18nTooltip(
+      languages?.currentTranslation?.common?.floatingButton,
+    ).newTransactionPending;
     this.clearPostClosePendingTooltip();
     this.clearDismissTimer();
     this._dismissTimer = setTimeout(() => {
@@ -116,6 +141,7 @@ export class FloatingButtonController implements ReactiveController {
   clearValidatedCelebration(): void {
     this.validatedCelebrationOpen = false;
     this.validatedCount = 0;
+    this.failedCount = 0;
     this.frozenBadgeCount = null;
     this.host.requestUpdate();
   }
@@ -171,33 +197,28 @@ export class FloatingButtonController implements ReactiveController {
 
     this.contextSubscription = this.core.observeContext().subscribe((ctx) => {
       this.updateConnectionState();
-      this.handleSelectedAccountChange(getActiveSelectedAccount(ctx));
+      this.handleSelectedAccountsChange([...ctx.selectedAccounts.values()]);
       this.host.requestUpdate();
     });
   }
 
-  private handleSelectedAccountChange(
-    nextAccount: AccountIdentity | undefined,
-  ): void {
-    const previous = this._selectedAccount;
-    const identityChanged =
-      previous?.freshAddress !== nextAccount?.freshAddress ||
-      previous?.currencyId !== nextAccount?.currencyId;
+  private handleSelectedAccountsChange(nextAccounts: Account[]): void {
+    const identity = (accounts: Account[]) =>
+      accounts
+        .map(({ freshAddress, currencyId }) => `${currencyId}:${freshAddress}`)
+        .sort()
+        .join(",");
 
-    if (!identityChanged) return;
+    if (identity(nextAccounts) === identity(this._selectedAccounts)) return;
 
-    this._selectedAccount = nextAccount
-      ? {
-          freshAddress: nextAccount.freshAddress,
-          currencyId: nextAccount.currencyId,
-        }
-      : undefined;
+    this._selectedAccounts = nextAccounts;
 
     this._previousPendingCount = undefined;
     this._pendingIncreasedWhileModalOpen = false;
     this.postClosePendingTooltipOpen = false;
     this.validatedCelebrationOpen = false;
     this.validatedCount = 0;
+    this.failedCount = 0;
     this.frozenBadgeCount = null;
 
     this.pendingTransactionCount = this.countForSelectedAccount(
@@ -205,9 +226,42 @@ export class FloatingButtonController implements ReactiveController {
     );
   }
 
+  // Core settles the tracking state before it drops the transaction from the
+  // pending list, so the outcome is already known here.
+  private countFailedSettled(
+    previousTxs: PendingTransaction[],
+    txs: PendingTransaction[],
+  ): number {
+    const stillPending = new Set(txs.map((tx) => tx.hash));
+    return previousTxs.filter(
+      (tx) =>
+        this.belongsToSelectedAccounts(tx) &&
+        !stillPending.has(tx.hash) &&
+        this.settledState(tx.hash) === "failed",
+    ).length;
+  }
+
+  private settledState(hash: string): string | undefined {
+    let state: string | undefined;
+    this.core
+      .observeBroadcastedTransaction(hash)
+      .subscribe((tracking) => (state = tracking.state))
+      .unsubscribe();
+    return state;
+  }
+
+  get finalVariant(): "validated" | "failed" {
+    return this.failedCount > 0 ? "failed" : "validated";
+  }
+
+  private belongsToSelectedAccounts(tx: PendingTransaction): boolean {
+    return this._selectedAccounts.some((account) =>
+      belongsToAccount(tx, account),
+    );
+  }
+
   private countForSelectedAccount(txs: PendingTransaction[]): number {
-    return txs.filter((tx) => belongsToAccount(tx, this._selectedAccount))
-      .length;
+    return txs.filter((tx) => this.belongsToSelectedAccounts(tx)).length;
   }
 
   private subscribeToPendingTransactions() {
@@ -218,6 +272,7 @@ export class FloatingButtonController implements ReactiveController {
     this.pendingTxSubscription = this.core
       .observePendingTransactions()
       .subscribe((txs) => {
+        const previousTxs = this._latestPendingTxs;
         this._latestPendingTxs = txs;
         const nextCount = this.countForSelectedAccount(txs);
         const previousCount = this._previousPendingCount;
@@ -228,6 +283,7 @@ export class FloatingButtonController implements ReactiveController {
           this.frozenBadgeCount = previousCount;
           this.validatedCelebrationOpen = true;
           this.validatedCount = previousCount - nextCount;
+          this.failedCount = this.countFailedSettled(previousTxs, txs);
           this.postClosePendingTooltipOpen = false;
         }
 

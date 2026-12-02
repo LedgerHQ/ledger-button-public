@@ -16,7 +16,6 @@ import {
 import { tailwindElement } from "../../../tailwind-element";
 import type { TransactionConfirmationNotification } from "../../../types/transaction-confirmation-notification";
 import { BadgeAnimationController } from "./floating-button-badge-animation-controller";
-import { resolveTooltipContent } from "./floating-button-tooltip-utils";
 import { FloatingButtonController } from "./ledger-floating-button-controller";
 
 export type FloatingButtonPosition =
@@ -174,6 +173,7 @@ export class LedgerFloatingButton extends LitElement {
         this.controller.hasPending,
         this.controller.postClosePendingTooltipOpen,
         this.controller.modalIsOpen,
+        this.controller.finalVariant,
       );
     }
   }
@@ -225,10 +225,7 @@ export class LedgerFloatingButton extends LitElement {
   };
 
   private readonly handleControlledTooltipAutoHide = (): void => {
-    const text =
-      this.languages?.currentTranslation?.common?.floatingButton
-        ?.newTransactionPending ?? "New transaction pending";
-    this.controller?.handleTooltipAutoHide(text);
+    this.controller.handleTooltipAutoHide(this.languages);
   };
 
   override render() {
@@ -236,35 +233,13 @@ export class LedgerFloatingButton extends LitElement {
       return nothing;
     }
 
-    const i18n = this.languages?.currentTranslation?.common?.floatingButton;
     const showBadge = this.badgeAnimCtrl?.showBadgeChrome ?? false;
+    const delayTooltipOpen = this.badgeAnimCtrl?.delayTooltipOpen ?? false;
 
     const { content: tooltipContent, isControlled: tooltipControlledOpen } =
-      resolveTooltipContent(
-        {
-          dismissingContent: this.controller.dismissingTooltipContent,
-          celebrationOpen: this.controller.validatedCelebrationOpen,
-          validatedCount: this.controller.validatedCount,
-          postCloseTooltipOpen: this.controller.postClosePendingTooltipOpen,
-          pendingCount: this.controller.pendingTransactionCount,
-          delayTooltipOpen: this.badgeAnimCtrl?.delayTooltipOpen ?? false,
-        },
-        {
-          pendingHoverTemplate:
-            i18n?.pendingTransactionsHover ??
-            "You have {count} pending transactions",
-          newTransactionPendingText:
-            i18n?.newTransactionPending ?? "New transaction pending",
-          validatedOne:
-            i18n?.transactionsValidatedOne ??
-            "1 transaction has been validated",
-          validatedOther:
-            i18n?.transactionsValidatedOther ??
-            "{count} transactions have been validated",
-        },
-      );
+      this.controller.getTooltipContent(this.languages, delayTooltipOpen);
 
-    const button = this.renderButton(i18n?.ariaLabel, i18n?.label, showBadge);
+    const button = this.renderButton(this.languages, showBadge);
 
     const mainContent = this.controller.needsTooltip
       ? this.renderWithTooltip(button, tooltipContent, tooltipControlledOpen)
@@ -289,10 +264,10 @@ export class LedgerFloatingButton extends LitElement {
   }
 
   private renderButton(
-    ariaLabel: string | undefined,
-    buttonLabel: string | undefined,
+    languages: LanguageContext | undefined,
     showBadgeChrome: boolean,
   ) {
+    const i18n = languages?.currentTranslation?.common?.floatingButton;
     const iconSize = this.variant === "compact" ? 16 : 32;
     const iconMaskStyle = showBadgeChrome
       ? `-webkit-mask-image: ${BADGE_MASK_GRADIENT}; mask-image: ${BADGE_MASK_GRADIENT};`
@@ -310,7 +285,7 @@ export class LedgerFloatingButton extends LitElement {
         class=${classMap(this.floatingButtonClasses)}
         style="${iconMaskStyle}"
         @click=${this.handleClick}
-        aria-label=${ariaLabel}
+        aria-label=${i18n?.ariaLabel}
       >
         <span
           class=${classMap(logoFadeClasses)}
@@ -324,7 +299,7 @@ export class LedgerFloatingButton extends LitElement {
           ${this.variant === "compact"
             ? html`<span
                 class="shrink-0 leading-normal font-medium text-white not-italic"
-                >${buttonLabel}</span
+                >${i18n?.label}</span
               >`
             : nothing}
         </span>

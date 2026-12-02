@@ -21,6 +21,10 @@ import {
   type PaymentValues,
   XrpActionsBlock,
 } from "../../components/xrp";
+import {
+  formatXrpBalance,
+  useKnownXrpAccounts,
+} from "../../components/xrp/useKnownXrpAccounts";
 import { useProviders } from "../../hooks/useProviders";
 
 const REQUEST_PROVIDER_EVENT = "ledger-xrpl:requestProvider";
@@ -57,6 +61,7 @@ export default function XrpPage() {
   const address = account?.address ?? null;
   const [isBusy, setIsBusy] = useState(false);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  const { accounts: knownAccounts, ownBalance } = useKnownXrpAccounts(account);
 
   const log = useCallback(
     (kind: ActivityEntry["kind"], label: string, data?: unknown) => {
@@ -219,6 +224,14 @@ export default function XrpPage() {
                     </div>
                     <div className="shrink-0">
                       <span className="body-2 text-muted mb-4 block">
+                        Balance
+                      </span>
+                      <span className="body-2-semi-bold block text-base">
+                        {formatXrpBalance(ownBalance, 3)}
+                      </span>
+                    </div>
+                    <div className="shrink-0">
+                      <span className="body-2 text-muted mb-4 block">
                         Network
                       </span>
                       <span className="body-2-semi-bold block text-base">
@@ -250,6 +263,7 @@ export default function XrpPage() {
             <XrpActionsBlock
               address={address}
               isBusy={isBusy}
+              knownAccounts={knownAccounts}
               onSign={handleSign}
               onSignMessage={handleSignMessage}
               onSignAndSubmit={handleSignAndSubmit}
