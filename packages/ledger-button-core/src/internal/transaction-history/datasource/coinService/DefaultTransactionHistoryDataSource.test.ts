@@ -329,6 +329,7 @@ describe("DefaultTransactionHistoryDataSource", () => {
       expect(entry.asset).toEqual({
         isNative: false,
         contractAddress: "0xUSDC",
+        assetType: "erc20",
       });
     });
 

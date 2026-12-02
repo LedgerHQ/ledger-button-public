@@ -149,10 +149,12 @@ describe("DefaultBalanceService", () => {
       expect(mockCalDataSource.getTokenInformation).toHaveBeenCalledWith(
         "0xtoken1",
         "ethereum",
+        "erc20",
       );
       expect(mockCalDataSource.getTokenInformation).toHaveBeenCalledWith(
         "0xtoken2",
         "ethereum",
+        "erc20",
       );
 
       result.map((accountBalance) => {

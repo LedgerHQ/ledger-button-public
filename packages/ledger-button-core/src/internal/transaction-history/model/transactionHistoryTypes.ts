@@ -5,7 +5,7 @@ import type {
 
 export type TransactionHistoryEntryAsset =
   | { isNative: true }
-  | { isNative: false; contractAddress: string };
+  | { isNative: false; contractAddress: string; assetType: string };
 
 export type TransactionHistoryEntryFee = {
   amount: string;

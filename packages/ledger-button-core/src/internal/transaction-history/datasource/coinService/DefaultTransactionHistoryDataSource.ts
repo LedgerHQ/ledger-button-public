@@ -196,7 +196,11 @@ export class DefaultTransactionHistoryDataSource
     if (!asset || asset.type === "native" || !asset.assetReference) {
       return { isNative: true };
     }
-    return { isNative: false, contractAddress: asset.assetReference };
+    return {
+      isNative: false,
+      contractAddress: asset.assetReference,
+      assetType: asset.type,
+    };
   }
 
   private resolveFee(

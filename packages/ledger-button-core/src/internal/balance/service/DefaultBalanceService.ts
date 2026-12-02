@@ -68,6 +68,7 @@ export class DefaultBalanceService implements BalanceService {
                 await this.calDataSource.getTokenInformation(
                   balance.reference,
                   account.currencyId,
+                  balance.type,
                 );
 
               if (tokenInformationResult.isRight()) {
