@@ -228,7 +228,7 @@ export class FloatingButtonController implements ReactiveController {
     return state;
   }
 
-  get celebrationVariant(): "validated" | "failed" {
+  get finalVariant(): "validated" | "failed" {
     return this.failedCount > 0 ? "failed" : "validated";
   }
 

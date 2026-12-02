@@ -3,7 +3,7 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { FloatingButtonBadgeAnimation } from "./floating-button-badge-animation";
 
 type BadgeVariant = "pending" | "validated" | "failed";
-type CelebrationVariant = Exclude<BadgeVariant, "pending">;
+type FinalVariant = Exclude<BadgeVariant, "pending">;
 
 type PendingAction =
   | "appear"
@@ -21,7 +21,7 @@ export class BadgeAnimationController implements ReactiveController {
   private _isAnimating = false;
   private _hasPending = false;
   private _celebration = false;
-  private _celebrationVariant: CelebrationVariant = "validated";
+  private _finalVariant: FinalVariant = "validated";
   private _previousCelebration = false;
   private _previousHasPending = false;
   private _previousPostCloseTooltip = false;
@@ -65,7 +65,7 @@ export class BadgeAnimationController implements ReactiveController {
   get resolvedBadgeVariant(): BadgeVariant {
     if (this.animatedVariant === "pending") return "pending";
     if (this.animatedVariant || this._celebration) {
-      return this._celebrationVariant;
+      return this._finalVariant;
     }
     return "pending";
   }
@@ -75,10 +75,10 @@ export class BadgeAnimationController implements ReactiveController {
     hasPending: boolean,
     postCloseTooltip: boolean,
     modalIsOpen: boolean,
-    celebrationVariant: CelebrationVariant = "validated",
+    finalVariant: FinalVariant = "validated",
   ): void {
     this._celebration = celebration;
-    if (celebration) this._celebrationVariant = celebrationVariant;
+    if (celebration) this._finalVariant = finalVariant;
     this._hasPending = hasPending;
 
     const celebrationChanged = celebration !== this._previousCelebration;
@@ -123,10 +123,10 @@ export class BadgeAnimationController implements ReactiveController {
         void this.animateBadgeAppearance();
         break;
       case "transition-validated":
-        void this.transitionBadge("pending", this._celebrationVariant);
+        void this.transitionBadge("pending", this._finalVariant);
         break;
       case "transition-pending":
-        void this.transitionBadge(this._celebrationVariant, "pending");
+        void this.transitionBadge(this._finalVariant, "pending");
         break;
       case "exit":
         void this.animateBadgeExit();
@@ -163,7 +163,7 @@ export class BadgeAnimationController implements ReactiveController {
       this.animation.cancel();
     }
     this._isAnimating = true;
-    this.animatedVariant = this._celebrationVariant;
+    this.animatedVariant = this._finalVariant;
     this.host.requestUpdate();
     await this.host.updateComplete;
 

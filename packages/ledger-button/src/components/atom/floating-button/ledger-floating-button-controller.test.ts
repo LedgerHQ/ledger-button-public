@@ -147,7 +147,7 @@ describe("FloatingButtonController", () => {
 
       expect(controller.validatedCount).toBe(2);
       expect(controller.failedCount).toBe(1);
-      expect(controller.celebrationVariant).toBe("failed");
+      expect(controller.finalVariant).toBe("failed");
     });
 
     it("keeps the validated celebration when the outcome is unknown", () => {
@@ -157,7 +157,7 @@ describe("FloatingButtonController", () => {
       pendingTxSubject.next([]);
 
       expect(controller.failedCount).toBe(0);
-      expect(controller.celebrationVariant).toBe("validated");
+      expect(controller.finalVariant).toBe("validated");
     });
 
     it("resets the failed count when the celebration is cleared", () => {

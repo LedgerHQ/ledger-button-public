@@ -174,7 +174,7 @@ export class LedgerFloatingButton extends LitElement {
         this.controller.hasPending,
         this.controller.postClosePendingTooltipOpen,
         this.controller.modalIsOpen,
-        this.controller.celebrationVariant,
+        this.controller.finalVariant,
       );
     }
   }
