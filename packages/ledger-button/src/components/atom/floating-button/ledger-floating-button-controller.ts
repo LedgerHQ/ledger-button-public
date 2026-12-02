@@ -6,8 +6,10 @@ import { ReactiveController, ReactiveControllerHost } from "lit";
 import { Subscription } from "rxjs";
 
 import { CoreContext } from "../../../context/core-context";
+import type { LanguageContext } from "../../../context/language-context";
 import { belongsToAccount } from "../../../shared/pending-transaction-account-filter";
 import type { TransactionConfirmationNotification } from "../../../types/transaction-confirmation-notification";
+import { I18nTooltip, type TooltipState } from "./floating-button-i18n-tooltip";
 
 const MODAL_OPEN_EVENT = "ledger-core-modal-open";
 const MODAL_CLOSE_EVENT = "ledger-core-modal-close";
@@ -94,12 +96,34 @@ export class FloatingButtonController implements ReactiveController {
     return this._modalIsOpen;
   }
 
-  handleTooltipAutoHide(fallbackText: string): void {
+  private get tooltipState(): TooltipState {
+    return {
+      dismissingContent: this.dismissingTooltipContent,
+      celebrationOpen: this.validatedCelebrationOpen,
+      validatedCount: this.validatedCount,
+      failedCount: this.failedCount,
+      postCloseTooltipOpen: this.postClosePendingTooltipOpen,
+      pendingCount: this.pendingTransactionCount,
+    };
+  }
+
+  getTooltipContent(
+    languages: LanguageContext | undefined,
+    delayTooltipOpen: boolean,
+  ): { content: string; isControlled: boolean } {
+    return new I18nTooltip(
+      languages?.currentTranslation?.common?.floatingButton,
+    ).resolve(this.tooltipState, { delayTooltipOpen });
+  }
+
+  handleTooltipAutoHide(languages: LanguageContext | undefined): void {
     if (this.validatedCelebrationOpen) {
       this.clearValidatedCelebration();
       return;
     }
-    this.dismissingTooltipContent = fallbackText;
+    this.dismissingTooltipContent = new I18nTooltip(
+      languages?.currentTranslation?.common?.floatingButton,
+    ).newTransactionPending;
     this.clearPostClosePendingTooltip();
     this.clearDismissTimer();
     this._dismissTimer = setTimeout(() => {
