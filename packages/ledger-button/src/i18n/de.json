@@ -12,12 +12,12 @@
       "ariaLabel": "Ledger-Kontomenü öffnen",
       "label": "Ledger",
       "pendingTransactionsHover": "Du hast {count} ausstehende Transaktionen",
-      "pendingTransactionsHoverOne": "You have 1 pending transaction",
+      "pendingTransactionsHoverOne": "Du hast 1 schwebende Transaktion",
       "newTransactionPending": "Neue Transaktion ausstehend",
       "transactionsValidatedOne": "Eine Transaktion wurde validiert",
       "transactionsValidatedOther": "{count} Transaktionen wurden validiert",
-      "transactionsFailedOne": "1 transaction has failed",
-      "transactionsFailedOther": "{count} transactions have failed"
+      "transactionsFailedOne": "1 Transaktion ist fehlgeschlagen",
+      "transactionsFailedOther": "{count} Transaktionen sind fehlgeschlagen"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Gesendet",
@@ -290,8 +290,8 @@
         "description": "Die Transaktion wird auf der Blockchain validiert"
       },
       "failed": {
-        "title": "Failed",
-        "description": "Transaction failed on the blockchain"
+        "title": "Fehlgeschlagen",
+        "description": "Transaktion auf der Blockchain fehlgeschlagen"
       }
     }
   },
@@ -387,9 +387,9 @@
         "cta1": "Wiederhole die Transaktion"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "Transaktion abgelehnt",
+        "description": "Das Netzwerk hat deine Transaktion abgelehnt: {cause}",
+        "cta1": "Schließen"
       }
     },
     "connection": {
