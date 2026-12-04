@@ -387,9 +387,9 @@
         "cta1": "ลองทำธุรกรรมอีกครั้ง"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "ธุรกรรมถูกปฏิเสธ",
+        "description": "เครือข่ายปฏิเสธธุรกรรมของคุณ เพราะ {cause}",
+        "cta1": "ปิด"
       }
     },
     "connection": {
