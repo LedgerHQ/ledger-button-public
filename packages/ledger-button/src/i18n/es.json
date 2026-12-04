@@ -12,12 +12,12 @@
       "ariaLabel": "Abrir el menú de la cuenta de Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "Tienes {count} transacciones pendientes",
-      "pendingTransactionsHoverOne": "You have 1 pending transaction",
+      "pendingTransactionsHoverOne": "Tienes 1 transacción pendiente",
       "newTransactionPending": "Nueva transacción pendiente",
       "transactionsValidatedOne": "1 transacción ha sido validada",
       "transactionsValidatedOther": "{count} transacciones han sido validadas",
-      "transactionsFailedOne": "1 transaction has failed",
-      "transactionsFailedOther": "{count} transactions have failed"
+      "transactionsFailedOne": "1 transacción ha fallado",
+      "transactionsFailedOther": "{count} transacciones han fallado"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Enviado",
@@ -290,8 +290,8 @@
         "description": "La transacción se valida en la blockchain"
       },
       "failed": {
-        "title": "Failed",
-        "description": "Transaction failed on the blockchain"
+        "title": "Fallida",
+        "description": "La transacción ha fallado en la blockchain"
       }
     }
   },
@@ -387,9 +387,9 @@
         "cta1": "Reintentar transacción"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "Transacción rechazada",
+        "description": "La red rechazó la transacción: {cause}",
+        "cta1": "Cerrar"
       }
     },
     "connection": {
