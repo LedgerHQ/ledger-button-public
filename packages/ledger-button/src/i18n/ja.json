@@ -12,12 +12,12 @@
       "ariaLabel": "Ledgerアカウントメニューを開く",
       "label": "Ledger",
       "pendingTransactionsHover": "{count}件のトランザクション保留中があります。",
-      "pendingTransactionsHoverOne": "You have 1 pending transaction",
+      "pendingTransactionsHoverOne": "1件のトランザクション保留中があります",
       "newTransactionPending": "保留中の新規トランザクション",
       "transactionsValidatedOne": "1件のトランザクションを検証済みです",
       "transactionsValidatedOther": "{count}件のトランザクションを検証済みです",
-      "transactionsFailedOne": "1 transaction has failed",
-      "transactionsFailedOther": "{count} transactions have failed"
+      "transactionsFailedOne": "1件のトランザクションが失敗しました",
+      "transactionsFailedOther": "{count}件のトランザクションが失敗しました"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "送付済み",
@@ -290,8 +290,8 @@
         "description": "トランザクションはブロックチェーン上で検証されます"
       },
       "failed": {
-        "title": "Failed",
-        "description": "Transaction failed on the blockchain"
+        "title": "失敗",
+        "description": "トランザクションはブロックチェーン上で失敗しました"
       }
     }
   },
@@ -387,9 +387,9 @@
         "cta1": "トランザクションを再試行"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "トランザクションが拒否されました",
+        "description": "ネットワークがトランザクションを拒否しました：{cause}",
+        "cta1": "閉じる"
       }
     },
     "connection": {
