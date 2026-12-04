@@ -387,9 +387,9 @@
         "cta1": "İşlemi tekrar dene"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "İşlem reddedildi",
+        "description": "Ağ, işleminizi reddetti: {cause}",
+        "cta1": "Kapat"
       }
     },
     "connection": {
