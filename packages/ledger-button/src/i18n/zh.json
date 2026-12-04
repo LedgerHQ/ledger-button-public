@@ -12,12 +12,12 @@
       "ariaLabel": "打开 Ledger 账户菜单",
       "label": "Ledger",
       "pendingTransactionsHover": "您有 {count} 笔待处理的交易",
-      "pendingTransactionsHoverOne": "You have 1 pending transaction",
+      "pendingTransactionsHoverOne": "您有 1 笔待处理交易",
       "newTransactionPending": "新交易待处理",
       "transactionsValidatedOne": "1 笔交易已经过验证",
       "transactionsValidatedOther": "{count} 笔交易已经过验证",
-      "transactionsFailedOne": "1 transaction has failed",
-      "transactionsFailedOther": "{count} transactions have failed"
+      "transactionsFailedOne": "1 笔交易已失败",
+      "transactionsFailedOther": "{count} 笔交易已失败"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "已发送",
@@ -290,8 +290,8 @@
         "description": "交易在区块链上已被验证"
       },
       "failed": {
-        "title": "Failed",
-        "description": "Transaction failed on the blockchain"
+        "title": "已失败",
+        "description": "交易在区块链上失败"
       }
     }
   },
@@ -387,9 +387,9 @@
         "cta1": "重试交易"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "交易被拒绝",
+        "description": "网络拒绝了您的交易：{cause}",
+        "cta1": "关闭"
       }
     },
     "connection": {

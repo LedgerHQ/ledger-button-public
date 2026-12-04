@@ -387,9 +387,9 @@
         "cta1": "트랜잭션 재시도"
       },
       "BroadcastTransactionRejected": {
-        "title": "Transaction rejected",
-        "description": "The network rejected your transaction: {cause}",
-        "cta1": "Close"
+        "title": "트랜잭션이 거부되었습니다",
+        "description": "네트워크에서 트랜잭션이 거부되었습니다: {cause}",
+        "cta1": "닫기"
       }
     },
     "connection": {
