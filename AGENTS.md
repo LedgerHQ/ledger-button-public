@@ -34,11 +34,12 @@ A Cursor rule can be a symlink to a skill's `SKILL.md` (shared frontmatter `name
 
 Skills activate automatically when the user's request matches a trigger phrase.
 
-| Skill                                              | Trigger                   | Description                                                                                   |
-| -------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
-| [backmerge](agent-files/skills/backmerge/SKILL.md) | `backmerge`, `/backmerge` | Gitflow backmerge of `main` into `develop` after a release.                                   |
-| [release](agent-files/skills/release/SKILL.md)     | `release`, `/release`     | End-to-end release: version plans, bump, changelog, release PR against `main`.                |
-| [commit](agent-files/skills/commit/SKILL.md)       | `commit`, `/commit`       | Gitmoji + Conventional Commits format for commits, branches, and PR titles (Danger-enforced). |
+| Skill                                                          | Trigger                        | Description                                                                                   |
+| -------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------- |
+| [backmerge](agent-files/skills/backmerge/SKILL.md)             | `backmerge`, `/backmerge`      | Gitflow backmerge of `main` into `develop` after a release.                                   |
+| [release](agent-files/skills/release/SKILL.md)                 | `release`, `/release`          | End-to-end release: version plans, bump, changelog, release PR against `main`.                |
+| [commit](agent-files/skills/commit/SKILL.md)                   | `commit`, `/commit`            | Gitmoji + Conventional Commits format for commits, branches, and PR titles (Danger-enforced). |
+| [add-evm-network](agent-files/skills/add-evm-network/SKILL.md) | `add EVM network`, `add chain` | Add an EVM network to Ledger Button (client, backend, dApp config) and test it in dev mode.   |
 
 ## Commands
 
