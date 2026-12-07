@@ -20,6 +20,8 @@ export const SUPPORTED_CHAIN_IDS = [
   "324",
   "4663",
   "5042",
+  "29032",
+  "20310",
 ];
 
 /**

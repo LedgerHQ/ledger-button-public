@@ -56,6 +56,8 @@ export const COIN_SERVICE_CHAIN_ID_TO_NETWORK: Record<string, string> = {
   "324": "zksync",
   "300": "zksync_sepolia",
   "5042": "arc",
+  "29032": "alpen",
+  "20310": "alpen_testnet",
 };
 
 /**

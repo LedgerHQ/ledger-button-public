@@ -50,6 +50,20 @@ describe("StubDAppConfigDataSource", () => {
         currencyTicker: "ARC",
       }),
     );
+    expect(ethereumBlockchain?.networks).toContainEqual(
+      expect.objectContaining({
+        id: "29032",
+        currencyId: "alpen",
+        currencyTicker: "BTC",
+      }),
+    );
+    expect(ethereumBlockchain?.networks).toContainEqual(
+      expect.objectContaining({
+        id: "20310",
+        currencyId: "alpen_testnet",
+        currencyTicker: "BTC",
+      }),
+    );
   });
 
   it("should not include XRP, which is gated by a feature flag", async () => {

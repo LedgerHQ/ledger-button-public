@@ -74,6 +74,18 @@ const EVM_DEFAULT_NETWORKS = [
     currencyName: "Arc",
     currencyTicker: "ARC",
   },
+  {
+    id: "29032",
+    currencyId: "alpen",
+    currencyName: "Alpen",
+    currencyTicker: "BTC",
+  },
+  {
+    id: "20310",
+    currencyId: "alpen_testnet",
+    currencyName: "Alpen Testnet",
+    currencyTicker: "BTC",
+  },
 ] as const;
 
 const SOLANA_MAINNET_NETWORK = {
