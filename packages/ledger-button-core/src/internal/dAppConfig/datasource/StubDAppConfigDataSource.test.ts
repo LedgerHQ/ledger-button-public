@@ -37,34 +37,23 @@ describe("StubDAppConfigDataSource", () => {
     );
   });
 
-  it("should include Arc in the default EVM networks", async () => {
-    const dataSource = createDataSource("ledger");
-    const result = await dataSource.getDAppConfig();
-    const ethereumBlockchain = result.blockchains.find(
-      (b) => b.blockchain === "ethereum",
-    );
-    expect(ethereumBlockchain?.networks).toContainEqual(
-      expect.objectContaining({
-        id: "5042",
-        currencyId: "arc",
-        currencyTicker: "ARC",
-      }),
-    );
-    expect(ethereumBlockchain?.networks).toContainEqual(
-      expect.objectContaining({
-        id: "29032",
-        currencyId: "alpen",
-        currencyTicker: "BTC",
-      }),
-    );
-    expect(ethereumBlockchain?.networks).toContainEqual(
-      expect.objectContaining({
-        id: "20310",
-        currencyId: "alpen_testnet",
-        currencyTicker: "BTC",
-      }),
-    );
-  });
+  it.each([
+    { id: "5042", currencyId: "arc", currencyTicker: "ARC" },
+    { id: "29032", currencyId: "alpen", currencyTicker: "BTC" },
+    { id: "20310", currencyId: "alpen_testnet", currencyTicker: "BTC" },
+  ])(
+    "should include $currencyId in the default EVM networks",
+    async (network) => {
+      const dataSource = createDataSource("ledger");
+      const result = await dataSource.getDAppConfig();
+      const ethereumBlockchain = result.blockchains.find(
+        (b) => b.blockchain === "ethereum",
+      );
+      expect(ethereumBlockchain?.networks).toContainEqual(
+        expect.objectContaining(network),
+      );
+    },
+  );
 
   it("should not include XRP, which is gated by a feature flag", async () => {
     const dataSource = createDataSource("ledger");
