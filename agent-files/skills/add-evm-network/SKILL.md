@@ -1,82 +1,47 @@
 ---
 name: add-evm-network
-description: Add an EVM network (chain) that Ledger Wallet already supports to Ledger Button, across ledger-button, backend-ledger-button and ledger-button-config, and test it in dev mode. Use whenever the user asks to add, enable or test a new EVM chain/network (mainnet or testnet) in the Button. Not for a new blockchain family (use new-blockchain-provider).
+description: Add an EVM network (chain) that Ledger Wallet already supports to the Ledger Button SDK (chain tables, tests, version plan) and test it in dev mode. Use whenever the user asks to add, enable or test a new EVM chain/network (mainnet or testnet) in the Button. Not for a new blockchain family (use new-blockchain-provider).
 alwaysApply: false
 ---
 
 # Add an EVM network
 
-A network needs three changes (one PR each) and one dependency outside the team:
+The end-to-end process (setup, backend, dApp config, QA, owners) is in [ADR 050: Networks - How to add an EVM network](https://ledgerhq.atlassian.net/wiki/spaces/BI/pages/7791378456/ADR+050+Networks+-+How+to+add+an+EVM+network). This skill covers the Ledger Button SDK change.
 
-| Repo                                     | Change                         | Ticket pattern                                      |
-| ---------------------------------------- | ------------------------------ | --------------------------------------------------- |
-| `ledger-button`                          | provider + core tables         | `[<Chain>] Add chain to provider`                   |
-| `backend-ledger-button`                  | `Network.scala` registry entry | `[<Chain>] Node RPC link`                           |
-| `ledger-button-config`                   | dApp network lists             | `[<Chain>] Modify dapp config`                      |
-| `LedgerHQ/mappings` (Ledger Wallet team) | countervalue mapping           | follow-up, usually already tracked on the LIVE side |
+**All steps are required.** Each repo keeps its own list of networks, and a network missing from one fails silently:
 
-Generic task templates exist in `LedgerHQ/blockchain-integration-ai`: `templates/tasks/ws-11-connectivity/T-LB-01-add-evm-chain-to-ledger-button.md` and `T-LB-02-register-broadcast-network-in-backend.md`. This skill adds what they leave open.
+| Repo                         | Change                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `ledger-button` (this skill) | provider and core tables                                                |
+| `backend-ledger-button`      | one `Network(...)` entry in `Network.scala` (broadcast and RPC routing) |
+| `ledger-button-config`       | the dApps' network lists (`dapps/_defaults.json` or per-dApp)           |
 
-## Step 1 — Collect the network facts
+## Inputs
 
-Never guess a value: each one comes from a source.
+Take them from the epic and check them against Ledger Wallet (`ledger-live`); never guess:
 
-| Value                            | Source                                                                                                                                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| chain id (mainnet, testnet)      | `ethereum-lists/chains` `_data/chains/eip155-<id>.json`; check the node with `eth_chainId`                                                                                                             |
-| Ledger Wallet currency id        | ledger-live `domain/entity/currency-crypto/src/currencies/<id>.ts` (testnet: `<id>_testnet`, `isTestnetFor`)                                                                                           |
-| ticker, decimals                 | same file (`units`, magnitude). Native decimals are 18 on EVM, even when the ticker is BTC                                                                                                             |
-| Ledger node, explorer, fee rules | ledger-live EVM config `config_currency_<id>` (asserted in `libs/ledger-live-common/src/families/evm/config.test.ts`): `chainId`, `node.uri`, `explorer.uri`, `forceLegacyTransactions`, `minGasPrice` |
-| node coin-service discovers      | `curl -s https://coin-service.api.ledger.com/v1/<currencyId>/rpc`                                                                                                                                      |
-| feature flags                    | ledger-live `shared/feature-flags/src/flags/**/currency<Name>*.ts`                                                                                                                                     |
+- chain id, mainnet and testnet (`ethereum-lists/chains`)
+- Ledger Wallet currency id (`domain/entity/currency-crypto/src/currencies/<id>.ts`; testnet `<id>_testnet`)
+- display name and ticker; native decimals are 18 on EVM, even when the ticker is BTC
+- whether coin-service serves the chain (`CoinServiceNetworks` in coin-modules `apps/coin-service/src/schemas/service/network.ts`)
 
-Check every endpoint before using it:
+## Change
 
-```bash
-curl -s -X POST <node> -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'
-curl -s https://coin-service.api.ledger.com/v1/<currencyId>/account/<address>/balance
-curl -s "https://countervalues.live.ledger.com/v3/historical/daily/simple?from=<currencyId>&to=USD&start=<YYYY-MM-DD>&end=<YYYY-MM-DD>"
-```
+Add each network to these tables, with a test case for each:
 
-A 503 node, a 500 balance or a 422 `UNSUPPORTED_CURRENCY` countervalue is a dependency to report, not a Button bug.
+| File                                                                                         | Table                              | Role                                                                           |
+| -------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
+| `packages/ledger-wallet-provider-evm/src/utils/supportedChains.ts`                           | `SUPPORTED_CHAIN_IDS`              | chain ids the provider accepts (`wallet_switchEthereumChain`)                  |
+| `packages/ledger-wallet-provider-evm/src/utils/chainUtils.ts`                                | `EVM_MAPPING_TABLE`                | currency id → chain id (`eth_chainId`); a missing entry falls back to chain 1  |
+| `packages/ledger-button-core/src/internal/balance/constants/networkConstants.ts`             | `COIN_SERVICE_CHAIN_ID_TO_NETWORK` | coin-service network for fee estimation, only if coin-service serves the chain |
+| `packages/ledger-button-core/src/internal/dAppConfig/datasource/StubDAppConfigDataSource.ts` | stub EVM networks                  | stub mode (dev and tests)                                                      |
 
-## Step 2 — ledger-button
+- Write the tests with `it.each`: copied test blocks fail the SonarCloud duplication gate.
+- Add a version plan in `.nx/version-plans/`: minor for `@ledgerhq/ledger-wallet-provider-core` and `@ledgerhq/ledger-wallet-provider-evm`.
+- Run `pnpm nx run-many -t test lint typecheck -p @ledgerhq/ledger-wallet-provider-evm @ledgerhq/ledger-wallet-provider-core`.
 
-Follow T-LB-01. The tables, each with a test case:
+## Test in dev mode
 
-1. `SUPPORTED_CHAIN_IDS` in `packages/ledger-wallet-provider-evm/src/utils/supportedChains.ts`
-2. `EVM_MAPPING_TABLE` in `packages/ledger-wallet-provider-evm/src/utils/chainUtils.ts` (currency id → chain id)
-3. `COIN_SERVICE_CHAIN_ID_TO_NETWORK` in `packages/ledger-button-core/src/internal/balance/constants/networkConstants.ts`, only if coin-service serves the chain
-4. the stub dApp config networks in `packages/ledger-button-core/src/internal/dAppConfig/`
-
-Missing from `EVM_MAPPING_TABLE`, `getChainIdFromCurrencyId` falls back to chain 1: the dApp sees Ethereum's chain id.
-
-## Step 3 — backend-ledger-button
-
-Follow T-LB-02: one `Network(...)` entry in `modules/service/src/main/scala/co/ledger/button/model/Network.scala` and a case in `BroadcastUrlsTest`.
-
-- Mainnet: Ledger node as default, an independent public RPC as backup (or none).
-- Testnet: the public node as default, like `solana_testnet` and `xrp-testnet`.
-- Primary URL priority is `RPC_ENDPOINT_<envKey>` > coin-service `/v1/<calId>/rpc` > registry default. Discovery is on in production, so when coin-service returns a broken node, pin the working one in `argocd/{stg,prd}/values.yaml` and open a follow-up to remove the pin once fixed.
-- RPC methods are allowed per family (`NetworkFamilyRpc.scala`): a chain needs no list of its own.
-
-## Step 4 — ledger-button-config
-
-EVM networks come from `default_ethereum` in `dapps/_defaults.json`, used by most partner dApps (`v2/*.json` is generated). Adding a network there ships it to every partner using the template. Ask which dApps get it; testnets usually only go to `ledger` and `ledger-sandbox`. Run `npm run validate`.
-
-## Step 5 — Test in dev mode
-
-Ledger Wallet:
-
-1. Settings → About: click the version 5 times to unlock Developer settings.
-2. Settings → Developer → Feature flags: enable the currency flags.
-3. Settings → Experimental features → Developer mode, needed for testnets (`isTestnetFor` currencies are hidden without it).
-4. Add account → search the chain name, not the ticker (a ticker can match another chain's token).
-
-Ledger Button (before the PRs ship):
-
-- Settings → Developer → Add network: `id` (chain id), `currencyId`, `currencyName`, `currencyTicker`.
-- `currencyId` must equal the Ledger Sync currency id exactly: the form does not trim, and a trailing space hides the account.
-- Overrides do not reach the EVM provider: check `eth_chainId` after connecting, and expect `wallet_switchEthereumChain` to be rejected, until Step 2 ships.
-
-Test funds: the chain's faucet or its team (see the chain's docs). Without funds, check balance and history display with a DevTools response override on the coin-service `balance` and `operations` calls, using a funded address from the explorer.
+- Ledger Button → Settings → Developer → Add network: `id`, `currencyId`, `currencyName`, `currencyTicker`. The `currencyId` must equal the Ledger Sync currency id exactly; the form does not trim.
+- Overrides only display the account: they do not reach the EVM provider. Before this change ships, expect `eth_chainId` to return `0x1` and `wallet_switchEthereumChain` to be rejected.
+- After the change, on the test dApp: `eth_chainId` returns the network chain id, and `eth_blockNumber` / `eth_call` reach the network node (they go through the backend, so they need its `Network.scala` entry deployed).
