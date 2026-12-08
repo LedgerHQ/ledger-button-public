@@ -12,12 +12,12 @@
       "ariaLabel": "Ledger hesap menüsünü aç",
       "label": "Ledger",
       "pendingTransactionsHover": "{count} bekleyen işleminiz var",
-      "pendingTransactionsHoverOne": "You have 1 pending transaction",
+      "pendingTransactionsHoverOne": "1 bekleyen işleminiz var",
       "newTransactionPending": "Yeni işlem beklemede",
       "transactionsValidatedOne": "1 işlem doğrulandı",
       "transactionsValidatedOther": "{count} işlem doğrulandı",
-      "transactionsFailedOne": "1 transaction has failed",
-      "transactionsFailedOther": "{count} transactions have failed"
+      "transactionsFailedOne": "1 işlem başarısız oldu",
+      "transactionsFailedOther": "{count} işlem başarısız oldu"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Gönderildi",
@@ -290,8 +290,8 @@
         "description": "İşlem blok zincirinde doğrulandı"
       },
       "failed": {
-        "title": "Failed",
-        "description": "Transaction failed on the blockchain"
+        "title": "Başarısız",
+        "description": "İşlem blok zincirinde başarısız oldu"
       }
     }
   },
