@@ -12,12 +12,12 @@
       "ariaLabel": "เปิดเมนูบัญชี Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "คุณมี {count} ธุรกรรมที่ค้างอยู่",
-      "pendingTransactionsHoverOne": "You have 1 pending transaction",
+      "pendingTransactionsHoverOne": "คุณมี 1 ธุรกรรมที่ค้างอยู่",
       "newTransactionPending": "ธุรกรรมใหม่กำลังรอดำเนินการ",
       "transactionsValidatedOne": "ธุรกรรม 1 รายการได้รับการตรวจสอบแล้ว",
       "transactionsValidatedOther": "{count} ธุรกรรมได้รับการตรวจสอบแล้ว",
-      "transactionsFailedOne": "1 transaction has failed",
-      "transactionsFailedOther": "{count} transactions have failed"
+      "transactionsFailedOne": "มีธุรกรรม 1 รายการล้มเหลว",
+      "transactionsFailedOther": "มีธุรกรรม {count} รายการล้มเหลว"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "ส่งแล้ว",
@@ -290,8 +290,8 @@
         "description": "ธุรกรรมได้รับการตรวจสอบบนบล็อกเชนแล้ว"
       },
       "failed": {
-        "title": "Failed",
-        "description": "Transaction failed on the blockchain"
+        "title": "ล้มเหลว",
+        "description": "การทำธุรกรรมบนบล็อกเชนล้มเหลว"
       }
     }
   },
