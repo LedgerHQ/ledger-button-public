@@ -54,11 +54,11 @@ export class Config {
   private getCloudSyncUrl(): string {
     switch (this.environment) {
       case "staging":
-        return "https://cloud-sync-backend.api.aws.stg.ldg-tech.com";
+        return "https://cloud-sync-backend.api.ledger-test.com";
       case "trial":
       case "production":
       default:
-        return "https://cloud-sync-backend.api.aws.prd.ldg-tech.com";
+        return "https://cloud-sync.api.live.ledger.com";
     }
   }
 
