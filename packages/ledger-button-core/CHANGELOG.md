@@ -1,3 +1,14 @@
+## 2.0.4 (2026-12-09)
+
+### 🩹 Fixes
+
+- Use the public Cloud Sync host `cloud-sync.api.live.ledger.com` in production, as the direct AWS host no longer accepts connections from outside the Ledger network and made the connection fail before account selection ([c12f0632](https://github.com/LedgerHQ/ledger-button/commit/c12f0632))
+
+### ❤️ Thank You
+
+- Claude Sonnet 5.5
+- Pierre Vautherin
+
 ## 2.0.3 (2026-11-02)
 
 ### 🩹 Fixes
