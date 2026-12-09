@@ -58,7 +58,7 @@ export class Config {
       case "trial":
       case "production":
       default:
-        return "https://cloud-sync-backend.api.aws.prd.ldg-tech.com";
+        return "https://cloud-sync.api.live.ledger.com";
     }
   }
 
