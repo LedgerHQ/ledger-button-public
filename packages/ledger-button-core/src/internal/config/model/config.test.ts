@@ -22,7 +22,7 @@ describe("Config", () => {
       },
       {
         environment: "staging",
-        cloudSyncUrl: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+        cloudSyncUrl: "https://cloud-sync-backend.api.ledger-test.com",
         backendUrl: "https://ledgerb.api.ledger-test.com",
         calUrl: "https://crypto-assets-service.api.ledger-test.com",
       },
@@ -50,7 +50,7 @@ describe("Config", () => {
         environment: "staging",
       });
       expect(config.lkrp.cloudSyncUrl).toBe(
-        "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+        "https://cloud-sync-backend.api.ledger-test.com",
       );
 
       config.setEnvironment("production");
