@@ -1,6 +1,6 @@
 ---
 name: add-evm-network
-description: Add an EVM network (chain) that Ledger Wallet already supports to the Ledger Button SDK (chain tables, tests, version plan) and test it in dev mode. Use whenever the user asks to add, enable or test a new EVM chain/network (mainnet or testnet) in the Button. Not for a new blockchain family (use new-blockchain-provider).
+description: Add an EVM network (chain) that Ledger Wallet already supports to the Ledger Button SDK (chain tables, tests, version plan) and test it in dev mode. Use whenever the user asks to add, enable or test a new EVM chain/network in the Button. Not for a new blockchain family (use new-blockchain-provider).
 alwaysApply: false
 ---
 
@@ -20,8 +20,8 @@ The end-to-end process (setup, backend, dApp config, QA, owners) is in [ADR 050:
 
 Take them from the epic and check them against Ledger Wallet (`ledger-live`); never guess:
 
-- chain id, mainnet and testnet (`ethereum-lists/chains`)
-- Ledger Wallet currency id (`domain/entity/currency-crypto/src/currencies/<id>.ts`; testnet `<id>_testnet`)
+- chain id (`ethereum-lists/chains`)
+- Ledger Wallet currency id (`domain/entity/currency-crypto/src/currencies/<id>.ts`)
 - display name and ticker; native decimals are 18 on EVM, even when the ticker is BTC
 - whether coin-service serves the chain (`CoinServiceNetworks` in coin-modules `apps/coin-service/src/schemas/service/network.ts`)
 
