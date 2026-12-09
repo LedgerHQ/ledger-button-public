@@ -144,7 +144,7 @@ export class SignXrpTransaction {
     );
     const data: SignedXrpTransactionResult = {
       signedXrpTransaction: await attachXrpSignature(unsigned, xrpSignature),
-      rawTransaction: serializeForDevice(unsigned),
+      unsignedRawTransaction: serializeForDevice(unsigned),
     };
     return { signType: "transaction", status: "success", data };
   }

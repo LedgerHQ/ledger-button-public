@@ -67,7 +67,7 @@ export class SignAndSubmitXrpTransaction {
   private async submit(
     {
       signedXrpTransaction: signed,
-      rawTransaction,
+      unsignedRawTransaction,
     }: SignedXrpTransactionResult,
     tx: XrpTransaction,
     networkId: string,
@@ -93,12 +93,12 @@ export class SignAndSubmitXrpTransaction {
     this.core.trackTransactionCompleted({
       family: XRP_FAMILY,
       transactionHash: signed.hash,
-      unsignedTransaction: rawTransaction,
+      unsignedTransaction: unsignedRawTransaction,
       recipientAddress: getXrpDestination(tx),
     });
     return {
       hash: signed.hash,
-      rawTransaction,
+      rawTransaction: unsignedRawTransaction,
       signedRawTransaction: signed.tx_blob,
     };
   }

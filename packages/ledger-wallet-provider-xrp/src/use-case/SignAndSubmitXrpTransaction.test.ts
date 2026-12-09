@@ -25,7 +25,7 @@ const signed: SignFlowStatus = {
   status: "success",
   data: {
     signedXrpTransaction: SIGNED,
-    rawTransaction: RAW,
+    unsignedRawTransaction: RAW,
   } as never,
 };
 

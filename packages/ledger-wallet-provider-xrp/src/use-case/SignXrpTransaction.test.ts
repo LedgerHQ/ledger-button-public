@@ -155,7 +155,7 @@ describe("SignXrpTransaction", () => {
             hash: expect.stringMatching(/^[0-9A-F]{64}$/),
             signature: expect.any(String),
           },
-          rawTransaction: expect.any(Uint8Array),
+          unsignedRawTransaction: expect.any(Uint8Array),
         },
       },
     ]);
