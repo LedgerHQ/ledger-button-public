@@ -19,7 +19,6 @@ describe("supportedChains", () => {
         ["4663", "Robinhood Chain"],
         ["5042", "Arc"],
         ["29032", "Alpen"],
-        ["20310", "Alpen Testnet"],
       ])("should return true for %s (%s)", (chainId) => {
         expect(isSupportedChainId(chainId)).toBe(true);
       });

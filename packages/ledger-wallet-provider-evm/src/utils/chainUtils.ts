@@ -60,5 +60,4 @@ export const EVM_MAPPING_TABLE: Record<string, number> = {
   robinhood: 4663,
   arc: 5042,
   alpen: 29032,
-  alpen_testnet: 20310,
 };

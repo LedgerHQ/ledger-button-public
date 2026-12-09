@@ -8,7 +8,6 @@ describe("getCoinServiceNetworkName", () => {
     ["137", "polygon"],
     ["5042", "arc"],
     ["29032", "alpen"],
-    ["20310", "alpen_testnet"],
   ])(
     "should return the CoinService network name %s for chain ID %s",
     (chainId, name) => {

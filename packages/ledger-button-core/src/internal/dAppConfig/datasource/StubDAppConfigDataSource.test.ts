@@ -40,7 +40,6 @@ describe("StubDAppConfigDataSource", () => {
   it.each([
     { id: "5042", currencyId: "arc", currencyTicker: "ARC" },
     { id: "29032", currencyId: "alpen", currencyTicker: "BTC" },
-    { id: "20310", currencyId: "alpen_testnet", currencyTicker: "BTC" },
   ])(
     "should include $currencyId in the default EVM networks",
     async (network) => {
