@@ -24,9 +24,9 @@ import type {
 } from "../device-action/SignXrpTransactionFlowDeviceActionTypes";
 import { xrpProviderModuleTypes } from "../di/xrpProviderModuleTypes";
 import {
-  isXrpSignatureResult,
+  isXrpTransactionSignature,
   type SignedXrpTransactionResult,
-  type XrpSignatureResult,
+  type XrpTransactionSignature,
 } from "../model/XrpSignedResult";
 import type { XrpTransaction } from "../model/XrpTransaction";
 import { normalizeXrpDeviceError } from "../utils/normalizeXrpDeviceError";
@@ -88,7 +88,7 @@ export class SignXrpTransaction {
         switchMap((filled) =>
           this.signOnDevice(filled, account).pipe(
             switchMap((status) =>
-              status.status === "success" && isXrpSignatureResult(status.data)
+              status.status === "success" && isXrpTransactionSignature(status.data)
                 ? from(this.attachSignature(filled, account, status.data))
                 : of(status),
             ),
@@ -135,7 +135,7 @@ export class SignXrpTransaction {
   private async attachSignature(
     filled: XrpTransaction,
     account: ProviderAccount,
-    { xrpSignature, signingPubKey }: XrpSignatureResult,
+    { xrpSignature, signingPubKey }: XrpTransactionSignature,
   ): Promise<SignFlowStatus> {
     const unsigned = withSigningFields(
       filled,
