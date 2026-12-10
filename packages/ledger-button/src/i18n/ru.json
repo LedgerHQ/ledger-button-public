@@ -1,4 +1,9 @@
 {
+  "geoBlock": {
+    "title": "Страна не обслуживается",
+    "description": "Ledger Wallet недоступно в этой локации.",
+    "learnMore": "Подробнее"
+  },
   "common": {
     "connect": "Подключить",
     "loading": "Загружаем...",
@@ -7,9 +12,12 @@
       "ariaLabel": "Открыть меню счёта Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "У вас есть неподтверждённые транзакции ({count})",
+      "pendingTransactionsHoverOne": "У вас 1 неподтверждённая транзакция",
       "newTransactionPending": "Новая транзакция ожидает подтверждения",
       "transactionsValidatedOne": "1 транзакция подтверждена",
-      "transactionsValidatedOther": "Транзакции подтверждены ({count})"
+      "transactionsValidatedOther": "Транзакции подтверждены ({count})",
+      "transactionsFailedOne": "Сбой 1 транзакции",
+      "transactionsFailedOther": "Сбой транзакций ({count})"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Отправка",
@@ -147,7 +155,7 @@
     "turnOnSync": {
       "title": "",
       "subtitle": "Включите Ledger Sync, чтобы продолжить",
-      "text": "Это нужно, чтобы безопасно получить ваши счета. После нажатия на «Включить Ledger Sync», вы будете перенаправлены в приложение Ledger Wallet для активации функции."
+      "text": "Это нужно, чтобы безопасно отобразить ваши счета. После нажатия на «Turn on Ledger Sync» (Включить Ledger Sync), вы будете перенаправлены в приложение Ledger Wallet для активации функции."
     },
     "consentPrompt": {
       "intro": {
@@ -200,6 +208,13 @@
     "notFound": "Не нашли такой счёт",
     "noTokens": "Не нашли токенов для этого счёта",
     "unknownToken": "Неизвестный токен"
+  },
+  "tokenList": {
+    "categories": {
+      "crypto": "Криптовалюты",
+      "stablecoins": "Стейблкойны",
+      "stocks": "Акции"
+    }
   },
   "availableNetworks": {
     "title": "Доступные сети"
@@ -273,6 +288,10 @@
       "validated": {
         "title": "Подтверждена",
         "description": "Транзакция подтверждается в блокчейне"
+      },
+      "failed": {
+        "title": "Ошибка",
+        "description": "Сбой при проведении транзакции в блокчейне"
       }
     }
   },
@@ -337,9 +356,9 @@
         "cta1": "Освободить место"
       },
       "DeviceFirmwareOutdated": {
-        "title": "Ledger OS update required",
-        "description": "You need the latest Ledger OS to sign this transaction.",
-        "cta1": "Update Ledger OS"
+        "title": "Необходимо обновить Ledger OS",
+        "description": "Чтобы подписать эту транзакцию, вам нужна последняя версия Ledger OS.",
+        "cta1": "Обновить Ledger OS"
       }
     },
     "ledgerSync": {
@@ -351,7 +370,7 @@
       },
       "NoCompatibleAccounts": {
         "title": "Не нашли совместимый счёт",
-        "description": "Это dApp-приложение поддерживает сети {networks}, для которых у вас ещё нет счетов. Пожалуйста, создайте новый счёт в Ledger Wallet",
+        "description": "Это dApp-приложение поддерживает сети {networks}, в которых у вас ещё нет счетов. Пожалуйста, создайте новый счёт в Ledger Wallet",
         "cta1": "Создать счёт в Ledger Wallet",
         "cta2": "Использовать другое устройство Ledger"
       },
@@ -366,6 +385,11 @@
         "title": "Сбой транзакции",
         "description": "Ваша транзакция транслирована в сеть, но не была обработана.",
         "cta1": "Повторить транзакцию"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Транзакция отклонена",
+        "description": "Сеть отклонила вашу транзакцию: {cause}",
+        "cta1": "Закрыть"
       }
     },
     "connection": {

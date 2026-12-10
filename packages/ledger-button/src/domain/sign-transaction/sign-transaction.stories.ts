@@ -29,7 +29,7 @@ type SignTransactionStoryArgs = {
   description: string;
   primaryButtonLabel: string;
   secondaryButtonLabel: string;
-  broadcastState: "none" | "processing" | "validated";
+  broadcastState: "none" | "processing" | "validated" | "failed";
 };
 
 const renderSigning = (args: SignTransactionStoryArgs) => html`
@@ -141,12 +141,12 @@ const meta: Meta<SignTransactionStoryArgs> = {
     },
     broadcastState: {
       control: { type: "select" },
-      options: ["none", "processing", "validated"],
+      options: ["none", "processing", "validated", "failed"],
       description:
         "Broadcast status card displayed under the title (success only)",
       if: { arg: "state", eq: "success" },
       table: {
-        type: { summary: "none | processing | validated" },
+        type: { summary: "none | processing | validated | failed" },
         defaultValue: { summary: "none" },
       },
     },
@@ -205,6 +205,17 @@ export const SuccessValidated: Story = {
     primaryButtonLabel: en.common.button.close,
     secondaryButtonLabel: en.signTransaction.success.viewTransaction,
     broadcastState: "validated",
+  },
+};
+
+export const SuccessFailedOnChain: Story = {
+  args: {
+    state: "success",
+    title: en.signTransaction.success.title,
+    description: "",
+    primaryButtonLabel: en.common.button.close,
+    secondaryButtonLabel: en.signTransaction.success.viewTransaction,
+    broadcastState: "failed",
   },
 };
 

@@ -1,4 +1,5 @@
 import {
+  type ConnectionType,
   DeviceConnectionError,
   DeviceDisconnectedError,
   DeviceNotOnboardedError,
@@ -170,7 +171,7 @@ export class SelectDeviceController implements ReactiveController {
 
   async connectToDevice(detail: {
     title: string;
-    connectionType: "bluetooth" | "usb" | "";
+    connectionType: ConnectionType;
     timestamp: number;
   }) {
     if (detail.connectionType === "") {
@@ -178,11 +179,24 @@ export class SelectDeviceController implements ReactiveController {
       return;
     }
 
+    void this.core.trackDeviceConnectionSelected(detail.connectionType);
+
     try {
       await this.core.connectToDevice(detail.connectionType);
     } catch (error) {
+      void this.core.trackDeviceConnectionResult({
+        status: "failed",
+        connectionType: detail.connectionType,
+        error,
+      });
       console.error("Failed to connect to device", error);
       this.mapErrors(error);
+      return;
     }
+
+    void this.core.trackDeviceConnectionResult({
+      status: "succeeded",
+      connectionType: detail.connectionType,
+    });
   }
 }

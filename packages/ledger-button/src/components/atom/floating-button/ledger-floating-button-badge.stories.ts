@@ -65,9 +65,9 @@ const meta: Meta<{
   argTypes: {
     variant: {
       control: "select",
-      options: ["pending", "validated"],
+      options: ["pending", "validated", "failed"],
       description:
-        "Badge variant: pending shows count, validated shows the check icon",
+        "Badge variant: pending shows count, validated shows the check icon, failed shows the close icon",
     },
     count: {
       control: "number",
@@ -99,6 +99,13 @@ export const Pending: Story = {
 export const Validated: Story = {
   args: {
     variant: "validated",
+    count: 0,
+  },
+};
+
+export const Failed: Story = {
+  args: {
+    variant: "failed",
     count: 0,
   },
 };
@@ -206,9 +213,10 @@ class LedgerFloatingButtonBadgeAnimationDemo extends LitElement {
         class="flex min-h-[280px] flex-col items-center justify-center gap-24 bg-neutral-950 p-32"
       >
         <p class="m-0 max-w-sm text-center text-neutral-400 text-sm">
-          Animates the badge between pending and validated using the real Motion
-          spring transitions. Click "First appearance" to see the badge grow in
-          from scratch. Click "Full cycle" to see the complete sequence.
+          Animates the badge between pending, validated and failed using the
+          real Motion spring transitions. Click "First appearance" to see the
+          badge grow in from scratch. Click "Full cycle" to see the complete
+          sequence.
         </p>
         <div class="controls">
           <button
@@ -224,6 +232,13 @@ class LedgerFloatingButtonBadgeAnimationDemo extends LitElement {
             @click=${() => this.runTransition("validated")}
           >
             To validated
+          </button>
+          <button
+            type="button"
+            ?disabled=${this.isAnimating}
+            @click=${() => this.runTransition("failed")}
+          >
+            To failed
           </button>
           <button
             type="button"

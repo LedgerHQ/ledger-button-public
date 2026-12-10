@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+import { LEDGER_SYNC_FAILURE_REASONS } from "@internal/backend/model/trackEvent";
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const hexPattern = /^[0-9a-f]+$/;
 const base58Pattern = /^[1-9A-HJ-NP-Za-km-z]+$/;
-const blockchainFamilySchema = z.enum(["ethereum", "solana"]);
+const upperHexPattern = /^[0-9A-F]+$/;
+const blockchainFamilySchema = z.enum(["ethereum", "solana", "xrp"]);
 
 const transactionHashFormats: Record<
   z.infer<typeof blockchainFamilySchema>,
@@ -17,6 +20,10 @@ const transactionHashFormats: Record<
   solana: {
     pattern: base58Pattern,
     message: "Transaction hash must be a base58 signature",
+  },
+  xrp: {
+    pattern: upperHexPattern,
+    message: "Transaction hash must be uppercase hex",
   },
 };
 
@@ -64,21 +71,25 @@ export const InvoicingTransactionSignedEventSchema = BaseEventDataSchema.extend(
  */
 export const ConsentGivenEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("consent_given"),
+  session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
 }).strict();
 
 export const ConsentRemovedEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("consent_removed"),
+  session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
   ledger_sync_user_id: z.string().optional(),
 }).strict();
 
 export const FloatingButtonClickEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("floating_button_clicked"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
 }).strict();
 
 export const OpenSessionEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("open_session"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
 }).strict();
 
 export const OpenLedgerSyncEventSchema = BaseEventDataSchema.extend({
@@ -86,10 +97,39 @@ export const OpenLedgerSyncEventSchema = BaseEventDataSchema.extend({
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
 }).strict();
 
+const DeviceConnectionBaseEventDataSchema = BaseEventDataSchema.extend({
+  session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
+  connection_type: z.enum(["bluetooth", "usb"]),
+});
+
+export const DeviceConnectionSelectedEventSchema =
+  DeviceConnectionBaseEventDataSchema.extend({
+    event_type: z.literal("device_connection_selected"),
+  }).strict();
+
+export const DeviceConnectionSucceededEventSchema =
+  DeviceConnectionBaseEventDataSchema.extend({
+    event_type: z.literal("device_connection_succeeded"),
+  }).strict();
+
+export const DeviceConnectionFailedEventSchema =
+  DeviceConnectionBaseEventDataSchema.extend({
+    event_type: z.literal("device_connection_failed"),
+    failure_reason: z.string().min(1),
+  }).strict();
+
 export const LedgerSyncActivatedEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("ledger_sync_activated"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
   ledger_sync_user_id: z.string().optional(),
+}).strict();
+
+export const LedgerSyncFailedEventSchema = BaseEventDataSchema.extend({
+  event_type: z.literal("ledger_sync_failed"),
+  session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
+  failure_reason: z.enum(LEDGER_SYNC_FAILURE_REASONS),
 }).strict();
 
 export const OnboardingEventSchema = BaseEventDataSchema.extend({
@@ -154,18 +194,21 @@ const walletActionSchema = z.enum([
 export const WalletActionClickedEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("wallet_action_clicked"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
   wallet_action: walletActionSchema,
 }).strict();
 
 export const WalletRedirectConfirmedEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("wallet_redirect_confirmed"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
   wallet_action: walletActionSchema,
 }).strict();
 
 export const WalletRedirectCancelledEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("wallet_redirect_cancelled"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
   wallet_action: walletActionSchema,
 }).strict();
 
@@ -187,13 +230,15 @@ export const ViewTransactionDetailsClickedEventSchema =
     .strict()
     .superRefine(checkTransactionHashFormat);
 
-export const ViewAllTransactionsClickedEventSchema = BaseEventDataSchema.extend({
-  event_type: z.literal("view_all_transactions_clicked"),
-  session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
-  ledger_sync_user_id: z.string().optional(),
-  currency_id: z.string().min(1),
-  account_address: z.string().min(1),
-}).strict();
+export const ViewAllTransactionsClickedEventSchema = BaseEventDataSchema.extend(
+  {
+    event_type: z.literal("view_all_transactions_clicked"),
+    session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+    ledger_sync_user_id: z.string().optional(),
+    currency_id: z.string().min(1),
+    account_address: z.string().min(1),
+  },
+).strict();
 
 export const ViewAllTransactionsRedirectConfirmedEventSchema =
   BaseEventDataSchema.extend({
@@ -216,12 +261,14 @@ export const ViewAllTransactionsRedirectCancelledEventSchema =
 export const LanguageChangedEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("language_changed"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
   language_key: z.string().min(1),
 }).strict();
 
 export const CurrencyChangedEventSchema = BaseEventDataSchema.extend({
   event_type: z.literal("currency_changed"),
   session_id: z.string().regex(uuidPattern, "Invalid UUID format"),
+  ledger_sync_user_id: z.string().optional(),
   currency_code: z.string().min(1),
 }).strict();
 
@@ -232,7 +279,11 @@ export const EventDataSchema = z.discriminatedUnion("event_type", [
   FloatingButtonClickEventSchema,
   OpenSessionEventSchema,
   OpenLedgerSyncEventSchema,
+  DeviceConnectionSelectedEventSchema,
+  DeviceConnectionSucceededEventSchema,
+  DeviceConnectionFailedEventSchema,
   LedgerSyncActivatedEventSchema,
+  LedgerSyncFailedEventSchema,
   OnboardingEventSchema,
   TransactionFlowInitializationEventSchema,
   TransactionFlowCompletionEventSchema,
@@ -257,6 +308,15 @@ export type ConsentGivenEvent = z.infer<typeof ConsentGivenEventSchema>;
 export type ConsentRemovedEvent = z.infer<typeof ConsentRemovedEventSchema>;
 export type OpenSessionEvent = z.infer<typeof OpenSessionEventSchema>;
 export type OpenLedgerSyncEvent = z.infer<typeof OpenLedgerSyncEventSchema>;
+export type DeviceConnectionSelectedEvent = z.infer<
+  typeof DeviceConnectionSelectedEventSchema
+>;
+export type DeviceConnectionSucceededEvent = z.infer<
+  typeof DeviceConnectionSucceededEventSchema
+>;
+export type DeviceConnectionFailedEvent = z.infer<
+  typeof DeviceConnectionFailedEventSchema
+>;
 export type LedgerSyncActivatedEvent = z.infer<
   typeof LedgerSyncActivatedEventSchema
 >;

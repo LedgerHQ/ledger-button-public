@@ -1,4 +1,9 @@
 {
+  "geoBlock": {
+    "title": "所在地区不可用",
+    "description": "此地区无法使用 Ledger Wallet。",
+    "learnMore": "了解更多"
+  },
   "common": {
     "connect": "连接",
     "loading": "正在加载……",
@@ -7,9 +12,12 @@
       "ariaLabel": "打开 Ledger 账户菜单",
       "label": "Ledger",
       "pendingTransactionsHover": "您有 {count} 笔待处理的交易",
+      "pendingTransactionsHoverOne": "您有 1 笔待处理交易",
       "newTransactionPending": "新交易待处理",
       "transactionsValidatedOne": "1 笔交易已经过验证",
-      "transactionsValidatedOther": "{count} 笔交易已经过验证"
+      "transactionsValidatedOther": "{count} 笔交易已经过验证",
+      "transactionsFailedOne": "1 笔交易已失败",
+      "transactionsFailedOther": "{count} 笔交易已失败"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "已发送",
@@ -201,6 +209,13 @@
     "noTokens": "未找到此账户的代币",
     "unknownToken": "未知代币"
   },
+  "tokenList": {
+    "categories": {
+      "crypto": "加密货币",
+      "stablecoins": "稳定币",
+      "stocks": "股票"
+    }
+  },
   "availableNetworks": {
     "title": "可用网络"
   },
@@ -273,6 +288,10 @@
       "validated": {
         "title": "已验证",
         "description": "交易在区块链上已被验证"
+      },
+      "failed": {
+        "title": "已失败",
+        "description": "交易在区块链上失败"
       }
     }
   },
@@ -337,9 +356,9 @@
         "cta1": "释放空间"
       },
       "DeviceFirmwareOutdated": {
-        "title": "Ledger OS update required",
-        "description": "You need the latest Ledger OS to sign this transaction.",
-        "cta1": "Update Ledger OS"
+        "title": "Ledger OS 需要更新",
+        "description": "您需要最新版 Ledger OS 操作系统来签署此交易。",
+        "cta1": "更新 Ledger OS"
       }
     },
     "ledgerSync": {
@@ -352,7 +371,7 @@
       "NoCompatibleAccounts": {
         "title": "未找到兼容的账户",
         "description": "此去中心化应用程序支持以下网络 {networks}，但您没有该网络的任何账户。请在 Ledger Wallet 上创建一个新账户",
-        "cta1": "在 Ledger Wallet 上创建新账户",
+        "cta1": "在 Ledger Wallet 中创建新账户",
         "cta2": "使用其他 Ledger 设备"
       },
       "NoAccountInSync": {
@@ -366,6 +385,11 @@
         "title": "交易失败",
         "description": "您的交易已广播到网络但未能执行。",
         "cta1": "重试交易"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "交易被拒绝",
+        "description": "网络拒绝了您的交易：{cause}",
+        "cta1": "关闭"
       }
     },
     "connection": {

@@ -1,4 +1,9 @@
 {
+  "geoBlock": {
+    "title": "Région indisponible",
+    "description": "L’application n’est pas disponible dans ce pays/région.",
+    "learnMore": "En savoir plus"
+  },
   "common": {
     "connect": "Connecter",
     "loading": "Chargement...",
@@ -7,9 +12,12 @@
       "ariaLabel": "Ouvrir le menu Comptes Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "Vous avez {count} transactions en attente",
+      "pendingTransactionsHoverOne": "Vous avez 1 transaction en attente",
       "newTransactionPending": "Nouvelle transaction en attente",
       "transactionsValidatedOne": "1 transaction a été validée",
-      "transactionsValidatedOther": "{count} transactions ont été validées"
+      "transactionsValidatedOther": "{count} transactions ont été validées",
+      "transactionsFailedOne": "1 transaction a échoué",
+      "transactionsFailedOther": "{count} transactions ont échoué"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Envoyé",
@@ -201,6 +209,13 @@
     "noTokens": "Aucun token trouvé pour ce compte",
     "unknownToken": "Token inconnu"
   },
+  "tokenList": {
+    "categories": {
+      "crypto": "Cryptos",
+      "stablecoins": "Stablecoins",
+      "stocks": "Actions"
+    }
+  },
   "availableNetworks": {
     "title": "Réseaux disponibles"
   },
@@ -273,6 +288,10 @@
       "validated": {
         "title": "Validé",
         "description": "Votre transaction est validée sur la blockchain."
+      },
+      "failed": {
+        "title": "Échec",
+        "description": "Échec de la transaction sur la blockchain"
       }
     }
   },
@@ -337,22 +356,22 @@
         "cta1": "Libérer de l’espace"
       },
       "DeviceFirmwareOutdated": {
-        "title": "Ledger OS update required",
-        "description": "You need the latest Ledger OS to sign this transaction.",
-        "cta1": "Update Ledger OS"
+        "title": "Mise à jour de Ledger OS requise",
+        "description": "Vous avez besoin de la dernière version de Ledger OS pour signer cette transaction.",
+        "cta1": "Mettre à jour Ledger OS"
       }
     },
     "ledgerSync": {
       "ConnectionFailed": {
         "title": "Échec de l’activation de Ledger Sync",
-        "description": "La connexion à Ledger Wallet, requise pour activer Ledger Sync, a échoué. Veuillez fermer cet onglet, ouvrir l’application Ledger Wallet (sur ordinateur ou mobile), activer Ledger Sync , puis rouvrir l’onglet.",
+        "description": "La connexion à Ledger Wallet, requise pour activer Ledger Sync, a échoué. Veuillez fermer cet onglet, ouvrir l’application Ledger Wallet (sur ordinateur ou mobile), activer Ledger Sync, puis rouvrir l’onglet.",
         "cta1": "Fermer cet onglet",
         "cta2": "Qu’est-ce que Ledger Sync ?"
       },
       "NoCompatibleAccounts": {
         "title": "Aucun compte compatible trouvé",
         "description": "Cette dApp prend en charge les réseaux suivants {networks}, sur lesquels vous n’avez aucun compte. Veuillez créer un nouveau compte via Ledger Wallet.",
-        "cta1": "Créer un compte via Ledger Wallet",
+        "cta1": "Créer un nouveau compte via Ledger Wallet",
         "cta2": "Utiliser un autre appareil Ledger"
       },
       "NoAccountInSync": {
@@ -366,6 +385,11 @@
         "title": "Échec de la transaction",
         "description": "Votre transaction a été diffusée vers le réseau, mais n’a pas pu être exécutée.",
         "cta1": "Réessayer la transaction"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejetée",
+        "description": "Le réseau a rejeté votre transaction : {cause}",
+        "cta1": "Fermer"
       }
     },
     "connection": {

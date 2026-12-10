@@ -3,10 +3,14 @@ import type { BlockchainFamily } from "@api/blockchain-provider/model/types";
 export enum EventType {
   ConsentGiven = "consent_given",
   ConsentRemoved = "consent_removed",
+  DeviceConnectionSelected = "device_connection_selected",
+  DeviceConnectionSucceeded = "device_connection_succeeded",
+  DeviceConnectionFailed = "device_connection_failed",
   ErrorOccurred = "error_occurred",
   FloatingButtonClick = "floating_button_clicked",
   InvoicingTransactionSigned = "invoicing_transaction_signed",
   LedgerSyncActivated = "ledger_sync_activated",
+  LedgerSyncFailed = "ledger_sync_failed",
   Onboarding = "onboarding",
   OpenLedgerSync = "open_ledger_sync",
   OpenSession = "open_session",
@@ -43,16 +47,19 @@ export type InvoicingTransactionSignedEventData = BaseEventData & {
 
 export type ConsentGivenEventData = BaseEventData & {
   event_type: "consent_given";
+  session_id: string;
 };
 
 export type ConsentRemovedEventData = BaseEventData & {
   event_type: "consent_removed";
+  session_id: string;
   ledger_sync_user_id?: string;
 };
 
 export type OpenSessionEventData = BaseEventData & {
   event_type: "open_session";
   session_id: string;
+  ledger_sync_user_id?: string;
 };
 
 export type OpenLedgerSyncEventData = BaseEventData & {
@@ -60,10 +67,53 @@ export type OpenLedgerSyncEventData = BaseEventData & {
   session_id: string;
 };
 
+export type DeviceConnectionType = "bluetooth" | "usb";
+
+type DeviceConnectionBaseEventData = BaseEventData & {
+  session_id: string;
+  ledger_sync_user_id?: string;
+  connection_type: DeviceConnectionType;
+};
+
+export type DeviceConnectionSelectedEventData =
+  DeviceConnectionBaseEventData & {
+    event_type: "device_connection_selected";
+  };
+
+export type DeviceConnectionSucceededEventData =
+  DeviceConnectionBaseEventData & {
+    event_type: "device_connection_succeeded";
+  };
+
+export type DeviceConnectionFailedEventData = DeviceConnectionBaseEventData & {
+  event_type: "device_connection_failed";
+  failure_reason: string;
+};
+
 export type LedgerSyncActivatedEventData = BaseEventData & {
   event_type: "ledger_sync_activated";
   session_id: string;
   ledger_sync_user_id?: string;
+};
+
+export const LEDGER_SYNC_FAILURE_REASONS = [
+  "user_rejected",
+  "app_not_installed",
+  "device_lock_timeout",
+  "no_trustchain",
+  "unauthorized",
+  "network_error",
+  "unknown",
+] as const;
+
+export type LedgerSyncFailureReason =
+  (typeof LEDGER_SYNC_FAILURE_REASONS)[number];
+
+export type LedgerSyncFailedEventData = BaseEventData & {
+  event_type: "ledger_sync_failed";
+  session_id: string;
+  ledger_sync_user_id?: string;
+  failure_reason: LedgerSyncFailureReason;
 };
 
 export type OnboardingEventData = BaseEventData & {
@@ -121,31 +171,30 @@ export type ErrorOccurredEventData = BaseEventData & {
 export type FloatingButtonClickEventData = BaseEventData & {
   event_type: "floating_button_clicked";
   session_id: string;
+  ledger_sync_user_id?: string;
 };
 
 export type WalletActionType =
-  | "send"
-  | "receive"
-  | "swap"
-  | "buy"
-  | "earn"
-  | "sell";
+  "send" | "receive" | "swap" | "buy" | "earn" | "sell";
 
 export type WalletActionClickedEventData = BaseEventData & {
   event_type: "wallet_action_clicked";
   session_id: string;
+  ledger_sync_user_id?: string;
   wallet_action: WalletActionType;
 };
 
 export type WalletRedirectConfirmedEventData = BaseEventData & {
   event_type: "wallet_redirect_confirmed";
   session_id: string;
+  ledger_sync_user_id?: string;
   wallet_action: WalletActionType;
 };
 
 export type WalletRedirectCancelledEventData = BaseEventData & {
   event_type: "wallet_redirect_cancelled";
   session_id: string;
+  ledger_sync_user_id?: string;
   wallet_action: WalletActionType;
 };
 
@@ -189,24 +238,30 @@ export type ViewAllTransactionsRedirectCancelledEventData = BaseEventData & {
 export type LanguageChangedEventData = BaseEventData & {
   event_type: "language_changed";
   session_id: string;
+  ledger_sync_user_id?: string;
   language_key: string;
 };
 
 export type CurrencyChangedEventData = BaseEventData & {
   event_type: "currency_changed";
   session_id: string;
+  ledger_sync_user_id?: string;
   currency_code: string;
 };
 
 export type EventData =
   | ConsentGivenEventData
   | ConsentRemovedEventData
+  | DeviceConnectionSelectedEventData
+  | DeviceConnectionSucceededEventData
+  | DeviceConnectionFailedEventData
   | ErrorOccurredEventData
   | InvoicingTransactionSignedEventData
   | FloatingButtonClickEventData
   | OpenSessionEventData
   | OpenLedgerSyncEventData
   | LedgerSyncActivatedEventData
+  | LedgerSyncFailedEventData
   | OnboardingEventData
   | OpenLedgerSyncEventData
   | OpenSessionEventData

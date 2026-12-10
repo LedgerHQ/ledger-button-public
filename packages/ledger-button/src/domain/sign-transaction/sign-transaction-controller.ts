@@ -2,6 +2,7 @@ import {
   BlindSigningDisabledError,
   type BroadcastTracking,
   BroadcastTransactionError,
+  BroadcastTransactionRejectedError,
   DeviceDisconnectedError,
   DeviceFirmwareOutdatedError,
   DeviceOutOfMemoryError,
@@ -197,8 +198,8 @@ export class SignTransactionController implements ReactiveController {
       return undefined;
     }
     return {
-      label: this.lang.currentTranslation.signTransaction?.success
-        ?.viewTransaction,
+      label:
+        this.lang.currentTranslation.signTransaction?.success?.viewTransaction,
       action: () => this.viewTransactionDetails(explorerUrl, broadcast.hash),
     };
   }
@@ -211,7 +212,8 @@ export class SignTransactionController implements ReactiveController {
         const deviceName = this.getDeviceName();
 
         const accountName = selectedAccount
-          ? (selectedAccount.name ?? formatAddress(selectedAccount.freshAddress))
+          ? (selectedAccount.name ??
+            formatAddress(selectedAccount.freshAddress))
           : "";
 
         const message = lang.error.device.IncorrectSeed.description
@@ -284,6 +286,27 @@ export class SignTransactionController implements ReactiveController {
                 };
                 this.currentIntent?.retry();
                 this.host.requestUpdate();
+              },
+            },
+          },
+        };
+        break;
+      }
+      case error instanceof BroadcastTransactionRejectedError: {
+        const copy = lang.error.network.BroadcastTransactionRejected;
+        this.state = {
+          screen: "error",
+          status: {
+            title: copy.title,
+            message: copy.description.replace(
+              "{cause}",
+              error.context?.reason ?? "",
+            ),
+            cta1: {
+              label: copy.cta1,
+              action: () => {
+                this.currentIntent?.finish();
+                this.close();
               },
             },
           },

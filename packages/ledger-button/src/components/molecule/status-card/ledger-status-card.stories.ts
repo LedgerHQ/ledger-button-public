@@ -14,7 +14,7 @@ const meta: Meta = {
   argTypes: {
     state: {
       control: { type: "select" },
-      options: ["processing", "validated"],
+      options: ["processing", "validated", "failed"],
       description: "Visual state of the status card",
       table: {
         type: { summary: "processing | validated" },
@@ -55,6 +55,14 @@ export const Validated: Story = {
     state: "validated",
     title: broadcastCopy.validated.title,
     description: broadcastCopy.validated.description,
+  },
+};
+
+export const Failed: Story = {
+  args: {
+    state: "failed",
+    title: broadcastCopy.failed.title,
+    description: broadcastCopy.failed.description,
   },
 };
 

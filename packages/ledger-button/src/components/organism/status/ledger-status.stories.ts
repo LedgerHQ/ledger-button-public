@@ -62,6 +62,11 @@ const meta: Meta = {
     primaryButtonLabel: "Close",
     secondaryButtonLabel: "View transaction",
   },
+  decorators: [
+    (story) => html`
+      <div style="width: 352px; max-width: 100%;">${story()}</div>
+    `,
+  ],
 };
 
 export default meta;
@@ -214,7 +219,34 @@ export const SuccessWithValidatedCard: Story = {
   },
 };
 
+export const SuccessWithFailedCard: Story = {
+  render: (args) => html`
+    <ledger-status
+      type=${args.type}
+      title=${args.title}
+      description=${args.description}
+      primary-button-label=${args.primaryButtonLabel}
+      secondary-button-label=${args.secondaryButtonLabel}
+    >
+      <ledger-status-card
+        slot="card"
+        state="failed"
+        title=${broadcastCopy.failed.title}
+        description=${broadcastCopy.failed.description}
+      ></ledger-status-card>
+    </ledger-status>
+  `,
+  args: {
+    type: "success",
+    title: en.signTransaction.success.title,
+    description: "",
+    primaryButtonLabel: en.common.button.close,
+    secondaryButtonLabel: en.signTransaction.success.viewTransaction,
+  },
+};
+
 export const AllVariants: Story = {
+  decorators: [(story) => story()],
   render: () => html`
     <div
       style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px;"

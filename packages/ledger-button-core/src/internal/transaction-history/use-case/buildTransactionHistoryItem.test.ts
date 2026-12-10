@@ -215,7 +215,11 @@ describe("buildTransactionHistoryItem", () => {
       senders: [TEST_ADDRESS],
       recipients: ["0xrouter"],
       value: "5000000",
-      asset: { isNative: false, contractAddress: "0xcontract" },
+      asset: {
+        isNative: false,
+        contractAddress: "0xcontract",
+        assetType: "erc20",
+      },
     });
 
     const item = buildTransactionHistoryItem({

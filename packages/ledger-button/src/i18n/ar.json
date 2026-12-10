@@ -1,4 +1,9 @@
 {
+  "geoBlock": {
+    "title": "Location unavailable",
+    "description": "Ledger Wallet is not available in this location.",
+    "learnMore": "Learn more"
+  },
   "common": {
     "connect": "اتصال",
     "loading": "جاري التحميل...",
@@ -7,9 +12,12 @@
       "ariaLabel": "افتح قائمة حساب Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "لديك {count} معاملات قيد الانتظار",
+      "pendingTransactionsHoverOne": "You have 1 pending transaction",
       "newTransactionPending": "معاملة جديدة قيد الانتظار",
       "transactionsValidatedOne": "تم التحقق من معاملة واحدة",
-      "transactionsValidatedOther": "تم التحقق من {count} معاملات"
+      "transactionsValidatedOther": "تم التحقق من {count} معاملات",
+      "transactionsFailedOne": "1 transaction has failed",
+      "transactionsFailedOther": "{count} transactions have failed"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "تم الإرسال",
@@ -201,6 +209,13 @@
     "noTokens": "لم يتم العثور على رموز توكن لهذا الحساب",
     "unknownToken": "Unknown Token"
   },
+  "tokenList": {
+    "categories": {
+      "crypto": "Crypto",
+      "stablecoins": "Stablecoins",
+      "stocks": "Stocks"
+    }
+  },
   "availableNetworks": {
     "title": "الشبكات المتاحة"
   },
@@ -273,6 +288,10 @@
       "validated": {
         "title": "Validated",
         "description": "Transaction is validated on the blockchain"
+      },
+      "failed": {
+        "title": "Failed",
+        "description": "Transaction failed on the blockchain"
       }
     }
   },
@@ -366,6 +385,11 @@
         "title": "فشلت المعاملة",
         "description": "تم بث معاملتك إلى الشبكة ولكن فشل تنفيذها.",
         "cta1": "أعد المحاولة للمعاملة"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transaction rejected",
+        "description": "The network rejected your transaction: {cause}",
+        "cta1": "Close"
       }
     },
     "connection": {

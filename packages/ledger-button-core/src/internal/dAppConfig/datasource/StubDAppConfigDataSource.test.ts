@@ -25,18 +25,38 @@ describe("StubDAppConfigDataSource", () => {
     expect(result.liveAppId).toBe("ledger");
   });
 
-  it("should include Arc in the default EVM networks", async () => {
-    const dataSource = createDataSource("ledger");
+  it("should broadcast eth_getTransactionReceipt on the default EVM config", async () => {
+    const dataSource = createDataSource("rango-exchange");
     const result = await dataSource.getDAppConfig();
     const ethereumBlockchain = result.blockchains.find(
       (b) => b.blockchain === "ethereum",
     );
-    expect(ethereumBlockchain?.networks).toContainEqual(
-      expect.objectContaining({
-        id: "5042",
-        currencyId: "arc",
-        currencyTicker: "ARC",
-      }),
+
+    expect(ethereumBlockchain?.rpcMethods.broadcasted).toContain(
+      "eth_getTransactionReceipt",
     );
+  });
+
+  it.each([
+    { id: "5042", currencyId: "arc", currencyTicker: "ARC" },
+    { id: "29032", currencyId: "alpen", currencyTicker: "BTC" },
+  ])(
+    "should include $currencyId in the default EVM networks",
+    async (network) => {
+      const dataSource = createDataSource("ledger");
+      const result = await dataSource.getDAppConfig();
+      const ethereumBlockchain = result.blockchains.find(
+        (b) => b.blockchain === "ethereum",
+      );
+      expect(ethereumBlockchain?.networks).toContainEqual(
+        expect.objectContaining(network),
+      );
+    },
+  );
+
+  it("should not include XRP, which is gated by a feature flag", async () => {
+    const dataSource = createDataSource("ledger");
+    const result = await dataSource.getDAppConfig();
+    expect(result.blockchains.map((b) => b.blockchain)).not.toContain("xrp");
   });
 });

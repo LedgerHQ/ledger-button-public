@@ -27,18 +27,19 @@ A Cursor rule can be a symlink to a skill's `SKILL.md` (shared frontmatter `name
 ## Tools
 
 - **pnpm** is the package manager.
-- **Nx 23.2.0** orchestrates tasks — always run `build` / `lint` / `test` / `typecheck` / `dev` through `pnpm nx`.
+- **Nx 23.2.1** orchestrates tasks — always run `build` / `lint` / `test` / `typecheck` / `dev` through `pnpm nx`.
 - Use the **`gh`** CLI for GitHub operations (PRs, workflows, comments).
 
 ## Skills
 
 Skills activate automatically when the user's request matches a trigger phrase.
 
-| Skill                                              | Trigger                   | Description                                                                                   |
-| -------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
-| [backmerge](agent-files/skills/backmerge/SKILL.md) | `backmerge`, `/backmerge` | Gitflow backmerge of `main` into `develop` after a release.                                   |
-| [release](agent-files/skills/release/SKILL.md)     | `release`, `/release`     | End-to-end release: version plans, bump, changelog, release PR against `main`.                |
-| [commit](agent-files/skills/commit/SKILL.md)       | `commit`, `/commit`       | Gitmoji + Conventional Commits format for commits, branches, and PR titles (Danger-enforced). |
+| Skill                                                          | Trigger                        | Description                                                                                   |
+| -------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------- |
+| [backmerge](agent-files/skills/backmerge/SKILL.md)             | `backmerge`, `/backmerge`      | Gitflow backmerge of `main` into `develop` after a release.                                   |
+| [release](agent-files/skills/release/SKILL.md)                 | `release`, `/release`          | End-to-end release: version plans, bump, changelog, release PR against `main`.                |
+| [commit](agent-files/skills/commit/SKILL.md)                   | `commit`, `/commit`            | Gitmoji + Conventional Commits format for commits, branches, and PR titles (Danger-enforced). |
+| [add-evm-network](agent-files/skills/add-evm-network/SKILL.md) | `add EVM network`, `add chain` | Add an EVM network to the Ledger Button SDK and test it in dev mode (full process: ADR 050).  |
 
 ## Commands
 

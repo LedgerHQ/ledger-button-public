@@ -3,10 +3,11 @@
  *
  * `processing` is emitted once core has registered the transaction in the
  * pending pool, which is also when `explorerUrl` becomes known. `validated` is
- * emitted when polling confirms the transaction settled on chain.
+ * emitted when polling confirms the transaction settled on chain, `failed`
+ * when it settled on chain but failed (fee charged).
  */
 export type BroadcastTracking = {
   hash: string;
-  state: "processing" | "validated";
+  state: "processing" | "validated" | "failed";
   explorerUrl?: string;
 };

@@ -1,10 +1,11 @@
 import { DeviceStatus } from "@ledgerhq/device-management-kit";
 import { Maybe, Nothing } from "purify-ts";
-import { of, Subject } from "rxjs";
+import { of, Subject, throwError } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BlockchainFamily } from "./blockchain-provider/model/types";
 import type { Account } from "./model/Account";
+import { LedgerSyncAuthenticationError } from "./model/errors";
 import { blockchainProviderModuleTypes } from "../internal/blockchain-provider/di/blockchainProviderModuleTypes";
 import { contextModuleTypes } from "../internal/context/di/contextModuleTypes";
 import { currencyModuleTypes } from "../internal/currency/di/currencyModuleTypes";
@@ -25,13 +26,16 @@ const hoisted = vi.hoisted(() => ({
   container: undefined as any,
   createContainer: vi.fn(),
 }));
-vi.mock("../internal/di", () => ({
+vi.mock("../internal/di/di", () => ({
   createContainer: hoisted.createContainer,
 }));
 
 describe("LedgerButtonCore", () => {
   let trackOpened: { execute: ReturnType<typeof vi.fn> };
+  let trackConnectionSelected: { execute: ReturnType<typeof vi.fn> };
+  let trackConnectionResult: { execute: ReturnType<typeof vi.fn> };
   let trackActivated: { execute: ReturnType<typeof vi.fn> };
+  let trackFailed: { execute: ReturnType<typeof vi.fn> };
   let selectedAccounts: Map<BlockchainFamily, Account>;
   let authResponse: unknown;
   let contextService: {
@@ -66,7 +70,14 @@ describe("LedgerButtonCore", () => {
 
   const createCore = () => {
     trackOpened = { execute: vi.fn() };
+    trackConnectionSelected = {
+      execute: vi.fn().mockResolvedValue(undefined),
+    };
+    trackConnectionResult = {
+      execute: vi.fn().mockResolvedValue(undefined),
+    };
     trackActivated = { execute: vi.fn().mockResolvedValue(undefined) };
+    trackFailed = { execute: vi.fn().mockResolvedValue(undefined) };
     connectDevice = {
       execute: vi.fn().mockResolvedValue({ sessionId: "new-session" }),
     };
@@ -126,8 +137,17 @@ describe("LedgerButtonCore", () => {
       [deviceModuleTypes.DeviceManagementKitService, deviceService],
       [deviceModuleTypes.ConnectDeviceUseCase, connectDevice],
       [deviceModuleTypes.DisconnectDeviceUseCase, disconnectDevice],
-      [eventTrackingModuleTypes.TrackLedgerSyncOpened, trackOpened],
-      [eventTrackingModuleTypes.TrackLedgerSyncActivated, trackActivated],
+      [eventTrackingModuleTypes.TrackLedgerSyncOpenedUseCase, trackOpened],
+      [
+        eventTrackingModuleTypes.TrackDeviceConnectionSelectedUseCase,
+        trackConnectionSelected,
+      ],
+      [
+        eventTrackingModuleTypes.TrackDeviceConnectionResultUseCase,
+        trackConnectionResult,
+      ],
+      [eventTrackingModuleTypes.TrackLedgerSyncActivatedUseCase, trackActivated],
+      [eventTrackingModuleTypes.TrackLedgerSyncFailedUseCase, trackFailed],
       [
         blockchainProviderModuleTypes.BlockchainProviderManager,
         blockchainProviderManager,
@@ -183,6 +203,41 @@ describe("LedgerButtonCore", () => {
 
       expect(trackOpened.execute).not.toHaveBeenCalled();
       expect(trackActivated.execute).not.toHaveBeenCalled();
+    });
+
+    it("tracks a failure when Ledger Sync authentication fails", () => {
+      const error = new LedgerSyncAuthenticationError("refused");
+      authResponse = error;
+      const core = createCore();
+
+      core.connectToLedgerSync().subscribe();
+
+      expect(trackFailed.execute).toHaveBeenCalledWith(error);
+      expect(trackActivated.execute).not.toHaveBeenCalled();
+    });
+
+    it("tracks a failure when Ledger Sync throws", () => {
+      const error = new Error("network");
+      const core = createCore();
+      hoisted.container
+        .get(ledgerSyncModuleTypes.LedgerSyncService)
+        .authenticate.mockReturnValue(throwError(() => error));
+
+      core.connectToLedgerSync().subscribe({ error: () => undefined });
+
+      expect(trackFailed.execute).toHaveBeenCalledWith(error);
+    });
+
+    it("does not track a failure when an account is already selected", () => {
+      selectedAccounts = new Map([
+        ["ethereum", { currencyId: "ethereum" } as Account],
+      ]);
+      authResponse = new LedgerSyncAuthenticationError("refused");
+      const core = createCore();
+
+      core.connectToLedgerSync().subscribe();
+
+      expect(trackFailed.execute).not.toHaveBeenCalled();
     });
 
     it("skips both events when an account of any family is selected", () => {
@@ -340,6 +395,44 @@ describe("LedgerButtonCore", () => {
       expect(
         blockchainProviderManager.setSelectedAccounts,
       ).toHaveBeenCalledWith(new Map());
+    });
+  });
+
+  describe("device connection tracking", () => {
+    it("does not track anything when connecting to a device", async () => {
+      const core = createCore();
+
+      await core.connectToDevice("usb");
+
+      expect(trackConnectionSelected.execute).not.toHaveBeenCalled();
+      expect(trackConnectionResult.execute).not.toHaveBeenCalled();
+    });
+
+    it("tracks the device connection selection", async () => {
+      const core = createCore();
+
+      await core.trackDeviceConnectionSelected("bluetooth");
+
+      expect(trackConnectionSelected.execute).toHaveBeenCalledWith(
+        "bluetooth",
+      );
+    });
+
+    it("tracks the device connection result", async () => {
+      const core = createCore();
+      const error = new Error("connection failed");
+
+      await core.trackDeviceConnectionResult({
+        status: "failed",
+        connectionType: "usb",
+        error,
+      });
+
+      expect(trackConnectionResult.execute).toHaveBeenCalledWith({
+        status: "failed",
+        connectionType: "usb",
+        error,
+      });
     });
   });
 

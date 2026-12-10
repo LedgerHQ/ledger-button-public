@@ -1,4 +1,9 @@
 {
+  "geoBlock": {
+    "title": "Local indisponível",
+    "description": "A carteira Ledger não está disponível neste local.",
+    "learnMore": "Saiba Mais"
+  },
   "common": {
     "connect": "Conectar",
     "loading": "Carregando…",
@@ -7,9 +12,12 @@
       "ariaLabel": "Abra o menu da conta Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "Você tem {count} transações pendentes",
+      "pendingTransactionsHoverOne": "Você tem 1 transação pendente",
       "newTransactionPending": "Nova transação pendente",
       "transactionsValidatedOne": "1 transação foi validada",
-      "transactionsValidatedOther": "{count} transações foram validadas"
+      "transactionsValidatedOther": "{count} transações foram validadas",
+      "transactionsFailedOne": "1 transação falhou",
+      "transactionsFailedOther": "{count} transações falharam"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Enviado",
@@ -201,6 +209,13 @@
     "noTokens": "Nenhum token encontrado para esta conta",
     "unknownToken": "Token Desconhecido"
   },
+  "tokenList": {
+    "categories": {
+      "crypto": "Cripto",
+      "stablecoins": "Stablecoins",
+      "stocks": "Ações"
+    }
+  },
   "availableNetworks": {
     "title": "Redes disponíveis"
   },
@@ -273,6 +288,10 @@
       "validated": {
         "title": "Validada",
         "description": "A transação é validada na blockchain"
+      },
+      "failed": {
+        "title": "Falha",
+        "description": "A transação falhou na blockchain"
       }
     }
   },
@@ -337,9 +356,9 @@
         "cta1": "Liberar espaço"
       },
       "DeviceFirmwareOutdated": {
-        "title": "Ledger OS update required",
-        "description": "You need the latest Ledger OS to sign this transaction.",
-        "cta1": "Update Ledger OS"
+        "title": "É preciso atualizar o Ledger OS",
+        "description": "Você precisa do Ledger OS mais recente para assinar esta transação.",
+        "cta1": "Atualizar Ledger OS"
       }
     },
     "ledgerSync": {
@@ -351,8 +370,8 @@
       },
       "NoCompatibleAccounts": {
         "title": "Nenhuma conta compatível encontrada",
-        "description": "Este DApp é compatível com as seguintes redes: {networks}, para as quais você não tem nenhuma conta. Por favor, crie uma nova conta na Ledger Wallet.",
-        "cta1": "Crie uma nova conta na Ledger Wallet",
+        "description": "Este DApp é compatível com as seguintes redes: {networks}, para as quais você não tem nenhuma conta. Por favor, crie uma nova conta na Ledger Wallet",
+        "cta1": "Criar uma nova conta na Ledger Wallet",
         "cta2": "Use outro dispositivo Ledger"
       },
       "NoAccountInSync": {
@@ -366,6 +385,11 @@
         "title": "A transação falhou",
         "description": "Sua transação foi transmitida à rede, mas não pode ser executada.",
         "cta1": "Tente a transação mais uma vez"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transação rejeitada",
+        "description": "A rede rejeitou a sua transação: {cause}",
+        "cta1": "Fechar"
       }
     },
     "connection": {

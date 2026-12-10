@@ -6,7 +6,7 @@ import { customElement, property } from "lit/decorators.js";
 
 import { tailwindElement } from "../../../tailwind-element";
 
-export type StatusCardState = "processing" | "validated";
+export type StatusCardState = "processing" | "validated" | "failed";
 
 export interface LedgerStatusCardAttributes {
   state?: StatusCardState;
@@ -24,6 +24,7 @@ const spotVariants = cva(
       state: {
         processing: "text-base",
         validated: "text-success",
+        failed: "text-error",
       },
     },
     defaultVariants: {
@@ -52,7 +53,14 @@ export class LedgerStatusCard extends LitElement {
   description = "";
 
   private get iconType() {
-    return this.state === "validated" ? "checkMarkCircleFill" : "clock";
+    switch (this.state) {
+      case "validated":
+        return "checkMarkCircleFill";
+      case "failed":
+        return "deleteCircleFill";
+      default:
+        return "clock";
+    }
   }
 
   override render() {

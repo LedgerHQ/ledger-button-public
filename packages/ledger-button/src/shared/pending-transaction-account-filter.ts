@@ -3,8 +3,6 @@ import type {
   PendingTransaction,
 } from "@ledgerhq/ledger-wallet-provider-core";
 
-export type AccountIdentity = Pick<Account, "freshAddress" | "currencyId">;
-
 /**
  * Pending transactions are persisted globally in session storage and emitted
  * unfiltered by the core layer. A given tx is scoped to a single account
@@ -14,7 +12,7 @@ export type AccountIdentity = Pick<Account, "freshAddress" | "currencyId">;
  */
 export function belongsToAccount(
   tx: PendingTransaction,
-  account: AccountIdentity | undefined,
+  account: Account | undefined,
 ): boolean {
   if (!account) return false;
   return (

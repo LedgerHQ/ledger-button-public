@@ -1,4 +1,9 @@
 {
+  "geoBlock": {
+    "title": "Ubicación no disponible",
+    "description": "Ledger Wallet no está disponible en esta ubicación.",
+    "learnMore": "Más información"
+  },
   "common": {
     "connect": "Conectar",
     "loading": "Cargando...",
@@ -7,9 +12,12 @@
       "ariaLabel": "Abrir el menú de la cuenta de Ledger",
       "label": "Ledger",
       "pendingTransactionsHover": "Tienes {count} transacciones pendientes",
+      "pendingTransactionsHoverOne": "Tienes 1 transacción pendiente",
       "newTransactionPending": "Nueva transacción pendiente",
       "transactionsValidatedOne": "1 transacción ha sido validada",
-      "transactionsValidatedOther": "{count} transacciones han sido validadas"
+      "transactionsValidatedOther": "{count} transacciones han sido validadas",
+      "transactionsFailedOne": "1 transacción ha fallado",
+      "transactionsFailedOther": "{count} transacciones han fallado"
     },
     "transactionConfirmation": {
       "transactionSentTitle": "Enviado",
@@ -159,7 +167,7 @@
             "description": "Conectar por USB o Bluetooth."
           },
           "clearSigning": {
-            "title": "Firma visible",
+            "title": "Firma Visible",
             "description": "Verifica claramente las transacciones antes de firmar."
           },
           "transactionCheck": {
@@ -200,6 +208,13 @@
     "notFound": "Cuenta no encontrada",
     "noTokens": "No se encontraron tokens para esta cuenta",
     "unknownToken": "Token desconocido"
+  },
+  "tokenList": {
+    "categories": {
+      "crypto": "Cripto",
+      "stablecoins": "Monedas estables",
+      "stocks": "Acciones"
+    }
   },
   "availableNetworks": {
     "title": "Redes disponibles"
@@ -273,6 +288,10 @@
       "validated": {
         "title": "Validada",
         "description": "La transacción se valida en la blockchain"
+      },
+      "failed": {
+        "title": "Fallida",
+        "description": "La transacción ha fallado en la blockchain"
       }
     }
   },
@@ -337,9 +356,9 @@
         "cta1": "Liberar espacio"
       },
       "DeviceFirmwareOutdated": {
-        "title": "Ledger OS update required",
-        "description": "You need the latest Ledger OS to sign this transaction.",
-        "cta1": "Update Ledger OS"
+        "title": "Actualización del Ledger OS requerida",
+        "description": "Necesitas el SO de Ledger más reciente para firmar esta transacción.",
+        "cta1": "Actualizar el Ledger OS"
       }
     },
     "ledgerSync": {
@@ -366,6 +385,11 @@
         "title": "La transacción ha fallado.",
         "description": "Tu transacción se ha transmitido a la red, pero no se ha podido ejecutar.",
         "cta1": "Reintentar transacción"
+      },
+      "BroadcastTransactionRejected": {
+        "title": "Transacción rechazada",
+        "description": "La red rechazó la transacción: {cause}",
+        "cta1": "Cerrar"
       }
     },
     "connection": {

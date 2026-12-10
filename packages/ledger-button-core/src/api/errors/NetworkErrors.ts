@@ -1,4 +1,4 @@
-import { NetworkServiceOpts } from "@internal/network/model/types";
+import type { NetworkServiceOpts } from "@internal/network/model/types";
 
 import { LedgerButtonError } from "./LedgerButtonError";
 
@@ -7,6 +7,14 @@ export class BroadcastTransactionError extends LedgerButtonError<{
 }> {
   constructor(message: string, context: { error: Error }) {
     super(message, "BroadcastTransactionError", context);
+  }
+}
+
+export class BroadcastTransactionRejectedError extends LedgerButtonError<{
+  reason: string;
+}> {
+  constructor(message: string, context: { reason: string }) {
+    super(message, "BroadcastTransactionRejectedError", context);
   }
 }
 

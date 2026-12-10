@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ConsentGivenEventSchema,
+  ConsentRemovedEventSchema,
+  DeviceConnectionFailedEventSchema,
+  DeviceConnectionSelectedEventSchema,
+  DeviceConnectionSucceededEventSchema,
+  FloatingButtonClickEventSchema,
   InvoicingTransactionSignedEventSchema,
+  LedgerSyncFailedEventSchema,
   MobileRedirectLedgerWalletEventSchema,
+  OpenSessionEventSchema,
   TransactionFlowCompletionEventSchema,
   ViewAllTransactionsClickedEventSchema,
   ViewAllTransactionsRedirectCancelledEventSchema,
@@ -111,6 +119,36 @@ describe("Event Schema Validation", () => {
             message: "Transaction hash must be a base58 signature",
           });
         }
+      });
+    });
+
+    describe("xrp", () => {
+      const anXrpInvoicingEvent = (transactionHash: string) => ({
+        event_id: "bf75cd86-c565-49e1-97ec-e16b6071be11",
+        transaction_dapp_id: "ledger",
+        timestamp_ms: 1759918630007,
+        event_type: "invoicing_transaction_signed",
+        blockchain_network_selected: "xrp",
+        chain_id: "mainnet",
+        transaction_hash: transactionHash,
+        recipient_address: "",
+        unsigned_transaction_hash: "02f90552017a8427e021408427e021408304c04c",
+      });
+
+      it("should accept an uppercase hex transaction_hash", () => {
+        const result = InvoicingTransactionSignedEventSchema.safeParse(
+          anXrpInvoicingEvent(
+            "1EBF404FEFEEF0ACE02B696C35CBDB051BFE45A5004B9A9A685445F62430452A",
+          ),
+        );
+        expect(result.success).toBe(true);
+      });
+
+      it("should reject a transaction_hash that is not uppercase hex", () => {
+        const result = InvoicingTransactionSignedEventSchema.safeParse(
+          anXrpInvoicingEvent("not-a-hash"),
+        );
+        expect(result.success).toBe(false);
       });
     });
 
@@ -257,6 +295,103 @@ describe("Event Schema Validation", () => {
     });
   });
 
+  describe("DeviceConnectionSelectedEventSchema", () => {
+    const validEvent = {
+      event_id: "e7a32965-2f76-4167-bdf2-302fdbc5eb68",
+      transaction_dapp_id: "1Inch",
+      timestamp_ms: 1770980790515,
+      event_type: "device_connection_selected",
+      session_id: "a93f987c-11df-40d7-abe7-cfd2c7be92a2",
+      connection_type: "bluetooth",
+    };
+
+    it.each(["bluetooth", "usb"])(
+      "should validate a %s connection event",
+      (connectionType) => {
+        const result = DeviceConnectionSelectedEventSchema.safeParse({
+          ...validEvent,
+          connection_type: connectionType,
+        });
+        expect(result.success).toBe(true);
+      },
+    );
+
+    it("should reject an unknown connection_type", () => {
+      const result = DeviceConnectionSelectedEventSchema.safeParse({
+        ...validEvent,
+        connection_type: "mock",
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("should reject a missing session_id", () => {
+      const { session_id: _sessionId, ...invalidEvent } = validEvent;
+
+      const result =
+        DeviceConnectionSelectedEventSchema.safeParse(invalidEvent);
+      expect(result.success).toBe(false);
+    });
+
+    it("should accept an optional ledger_sync_user_id", () => {
+      const result = DeviceConnectionSelectedEventSchema.safeParse({
+        ...validEvent,
+        ledger_sync_user_id: "trust-chain-id",
+      });
+      expect(result.success).toBe(true);
+    });
+  });
+
+  describe("DeviceConnectionSucceededEventSchema", () => {
+    const validEvent = {
+      event_id: "e7a32965-2f76-4167-bdf2-302fdbc5eb68",
+      transaction_dapp_id: "1Inch",
+      timestamp_ms: 1770980790515,
+      event_type: "device_connection_succeeded",
+      session_id: "a93f987c-11df-40d7-abe7-cfd2c7be92a2",
+      connection_type: "usb",
+    };
+
+    it("should validate a succeeded event", () => {
+      expect(
+        DeviceConnectionSucceededEventSchema.safeParse(validEvent).success,
+      ).toBe(true);
+    });
+
+    it("should reject failure fields", () => {
+      const result = DeviceConnectionSucceededEventSchema.safeParse({
+        ...validEvent,
+        failure_reason: "DeviceConnectionError",
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("DeviceConnectionFailedEventSchema", () => {
+    const validEvent = {
+      event_id: "e7a32965-2f76-4167-bdf2-302fdbc5eb68",
+      transaction_dapp_id: "1Inch",
+      timestamp_ms: 1770980790515,
+      event_type: "device_connection_failed",
+      session_id: "a93f987c-11df-40d7-abe7-cfd2c7be92a2",
+      connection_type: "bluetooth",
+      failure_reason: "DeviceDisconnectedError",
+    };
+
+    it("should validate a failed event", () => {
+      expect(
+        DeviceConnectionFailedEventSchema.safeParse(validEvent).success,
+      ).toBe(true);
+    });
+
+    it("should reject a missing failure_reason", () => {
+      const invalidEvent: Record<string, unknown> = { ...validEvent };
+      delete invalidEvent.failure_reason;
+      expect(
+        DeviceConnectionFailedEventSchema.safeParse(invalidEvent).success,
+      ).toBe(false);
+    });
+  });
+
   describe("MobileRedirectLedgerWalletEventSchema", () => {
     it("should validate a correct mobile redirect event", () => {
       const validEvent = {
@@ -296,6 +431,45 @@ describe("Event Schema Validation", () => {
         MobileRedirectLedgerWalletEventSchema.safeParse(invalidEvent);
       expect(result.success).toBe(false);
     });
+  });
+
+  describe("session and user identifiers", () => {
+    const base = {
+      event_id: "e7a32965-2f76-4167-bdf2-302fdbc5eb68",
+      transaction_dapp_id: "1Inch",
+      timestamp_ms: 1770980790515,
+      session_id: "a93f987c-11df-40d7-abe7-cfd2c7be92a2",
+    };
+
+    it.each([
+      ["consent_given", ConsentGivenEventSchema],
+      ["consent_removed", ConsentRemovedEventSchema],
+    ] as const)("%s requires a session_id", (eventType, schema) => {
+      expect(schema.safeParse({ ...base, event_type: eventType }).success).toBe(
+        true,
+      );
+
+      const { session_id: _sessionId, ...withoutSession } = base;
+      expect(
+        schema.safeParse({ ...withoutSession, event_type: eventType }).success,
+      ).toBe(false);
+    });
+
+    it.each([
+      ["open_session", OpenSessionEventSchema],
+      ["floating_button_clicked", FloatingButtonClickEventSchema],
+    ] as const)(
+      "%s accepts an optional ledger_sync_user_id",
+      (eventType, schema) => {
+        const event = { ...base, event_type: eventType };
+
+        expect(schema.safeParse(event).success).toBe(true);
+        expect(
+          schema.safeParse({ ...event, ledger_sync_user_id: "trust-chain" })
+            .success,
+        ).toBe(true);
+      },
+    );
   });
 
   describe("ViewTransactionDetailsClickedEventSchema", () => {
@@ -496,6 +670,46 @@ describe("Event Schema Validation", () => {
         ViewAllTransactionsRedirectCancelledEventSchema.safeParse(invalidEvent);
 
       expect(result.success).toBe(false);
+    });
+  });
+
+  describe("LedgerSyncFailedEventSchema", () => {
+    const validEvent = {
+      event_id: "e7a32965-2f76-4167-bdf2-302fdbc5eb68",
+      transaction_dapp_id: "1Inch",
+      timestamp_ms: 1770980790515,
+      event_type: "ledger_sync_failed",
+      session_id: "a93f987c-11df-40d7-abe7-cfd2c7be92a2",
+      failure_reason: "network_error",
+    };
+
+    it("should validate a failed event", () => {
+      expect(LedgerSyncFailedEventSchema.safeParse(validEvent).success).toBe(
+        true,
+      );
+    });
+
+    it("should reject error_type", () => {
+      expect(
+        LedgerSyncFailedEventSchema.safeParse({
+          ...validEvent,
+          error_type: "LedgerKeyringProtocolError",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("should reject an unknown failure_reason", () => {
+      expect(
+        LedgerSyncFailedEventSchema.safeParse({
+          ...validEvent,
+          failure_reason: "NoTrustchainFound",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("should reject a missing failure_reason", () => {
+      const { failure_reason: _, ...event } = validEvent;
+      expect(LedgerSyncFailedEventSchema.safeParse(event).success).toBe(false);
     });
   });
 });
