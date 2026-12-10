@@ -23,7 +23,7 @@ export type XrpSignedResult = XrpTransactionSignature | SignedXrpTransactionResu
 // broadcast result (those carry a top-level `hash`) and track it as pending.
 export interface SignedXrpTransactionResult {
   signedXrpTransaction: SignedXrpTransaction;
-  // The serialized transaction the device signed, without TxnSignature.
+  // The serialized transaction the device signed, without signature.
   unsignedRawTransaction: Uint8Array;
 }
 

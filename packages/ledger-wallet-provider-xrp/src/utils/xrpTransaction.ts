@@ -9,7 +9,6 @@ import type {
   XrpTransaction,
 } from "../model/XrpTransaction";
 
-/** `TXN\0`: hash prefix of a signed transaction (its transaction ID). */
 const TRANSACTION_ID_PREFIX = "54584E00";
 
 /**
