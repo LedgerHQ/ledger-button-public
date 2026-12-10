@@ -66,7 +66,7 @@ describe("xrpTransaction", () => {
   });
 
   describe("attachXrpSignature", () => {
-    it("puts the DER signature in TxnSignature and returns the transaction ID", async () => {
+    it("attaches the DER signature and returns the transaction ID", async () => {
       const signed = await attachXrpSignature(
         UNSIGNED_PAYMENT,
         hexToBytes(txSignature),
