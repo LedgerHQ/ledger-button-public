@@ -2,7 +2,7 @@
 
 ### 🩹 Fixes
 
-- Return the bare JSON-RPC result of broadcasted requests (`eth_call`, `eth_getBalance`, ...) instead of the full response envelope, as EIP-1193 requires, so that dApps reading chain data through the provider, such as Rango, can parse it
+- Return the bare JSON-RPC result of broadcasted requests (`eth_call`, `eth_getBalance`, ...) instead of the full response envelope, as EIP-1193 requires, so that dApps reading chain data through the provider, such as Rango, can parse it, and keep the node error `data` (revert reason) when a request is rejected
 - Declare the `@ledgerhq/ledger-wallet-provider-core` peer dependency as a caret range instead of an exact version, so that a core patch release no longer installs a second copy of core
 
 ### ❤️ Thank You

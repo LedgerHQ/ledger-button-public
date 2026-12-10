@@ -681,7 +681,11 @@ export class LedgerEIP1193Provider
       }
 
       if (isJsonRpcResponse(response)) {
-        throw this.createError(response.error.code, response.error.message);
+        throw this.createError(
+          response.error.code,
+          response.error.message,
+          (response.error as { data?: unknown }).data,
+        );
       }
 
       throw this.createError(

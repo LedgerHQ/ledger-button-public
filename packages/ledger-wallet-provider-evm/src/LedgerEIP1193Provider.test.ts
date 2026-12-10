@@ -192,6 +192,24 @@ describe("LedgerEIP1193Provider", () => {
       ).rejects.toMatchObject({ code: 3, message: "execution reverted" });
     });
 
+    it("should keep the node error data (revert reason) when rejecting", async () => {
+      const revertData =
+        "0x08c379a00000000000000000000000000000000000000000000000000000000000000020";
+      host.broadcastRPC.mockResolvedValue({
+        jsonrpc: "2.0",
+        id: 0,
+        error: { code: 3, message: "execution reverted", data: revertData },
+      });
+
+      await expect(
+        provider.request({ method: "eth_call", params: [] }),
+      ).rejects.toMatchObject({
+        code: 3,
+        message: "execution reverted",
+        data: revertData,
+      });
+    });
+
     it("should reject with an internal error on an unexpected broadcast response", async () => {
       host.broadcastRPC.mockResolvedValue({ transactionIdentifier: "abc" });
 
