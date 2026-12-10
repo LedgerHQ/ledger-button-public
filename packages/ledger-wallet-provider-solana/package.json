@@ -26,7 +26,7 @@
   "name": "@ledgerhq/ledger-wallet-provider-solana",
   "peerDependencies": {
     "@ledgerhq/device-management-kit": "catalog:",
-    "@ledgerhq/ledger-wallet-provider-core": "workspace:*",
+    "@ledgerhq/ledger-wallet-provider-core": "workspace:^",
     "purify-ts": "catalog:",
     "rxjs": "catalog:",
     "xstate": "catalog:"
