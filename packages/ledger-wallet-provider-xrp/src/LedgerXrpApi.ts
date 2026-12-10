@@ -44,7 +44,7 @@ export interface LedgerXrpApi {
   fetchAccount(): Promise<XrpAccountInfo | null>;
   /**
    * Signs on the device and returns the signed blob (hex), its transaction ID
-   * and the `TxnSignature`. A missing `Sequence`, `Fee` or
+   * and the signature. A missing `Sequence`, `Fee` or
    * `LastLedgerSequence` is filled from the network first; rejects with
    * `AUTOFILL_FAILED` when it cannot be read.
    */

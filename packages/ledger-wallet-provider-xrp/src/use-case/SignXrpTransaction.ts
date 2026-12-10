@@ -10,12 +10,11 @@ import type {
   SignFlowStatus,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import {
-  AccountNotSelectedError,
   createOpenAppConfig,
   waitForDeviceSession,
 } from "@ledgerhq/ledger-wallet-provider-core";
 import { inject, injectable } from "inversify";
-import { catchError, map, Observable, of, switchMap } from "rxjs";
+import { catchError, defer, from, map, Observable, of, switchMap } from "rxjs";
 
 import { SignXrpTransactionFlowDeviceAction } from "../device-action/SignXrpTransactionFlowDeviceAction";
 import type {
@@ -24,8 +23,19 @@ import type {
   SignXrpTransactionFlowDAOutput,
 } from "../device-action/SignXrpTransactionFlowDeviceActionTypes";
 import { xrpProviderModuleTypes } from "../di/xrpProviderModuleTypes";
+import {
+  isXrpTransactionSignature,
+  type SignedXrpTransactionResult,
+  type XrpTransactionSignature,
+} from "../model/XrpSignedResult";
 import type { XrpTransaction } from "../model/XrpTransaction";
 import { normalizeXrpDeviceError } from "../utils/normalizeXrpDeviceError";
+import { autofillTransaction } from "../utils/xrpAutofill";
+import {
+  attachXrpSignature,
+  serializeForDevice,
+  withSigningFields,
+} from "../utils/xrpTransaction";
 import { getXrpDerivationPath, XRP_FAMILY } from "../utils/xrpUtils";
 import { BuildXrpContextModule } from "./BuildXrpContextModule";
 
@@ -50,16 +60,54 @@ export class SignXrpTransaction {
     this.logger = this.core.getLogger("[SignXrpTransaction]");
   }
 
+  // Every attempt autofills again, so a retry gets a fresh Fee and
+  // LastLedgerSequence, but keeps the first Sequence: a retry after a lost
+  // submit answer is refused instead of paying twice.
   execute(
     tx: XrpTransaction,
-    account: ProviderAccount | undefined,
-  ): Observable<SignFlowStatus> {
-    if (!account) {
-      return of(
-        this.toErrorStatus(new AccountNotSelectedError("No account selected")),
-      );
-    }
+    account: ProviderAccount,
+    networkId: string,
+  ): () => Observable<SignFlowStatus> {
+    let sequence = tx.Sequence;
 
+    return () =>
+      defer(async () => {
+        // TODO: LBD-977 – inject XrpAutofillService instead of calling autofillTransaction
+        const filled = await autofillTransaction(
+          { ...tx, Sequence: sequence },
+          account.freshAddress,
+          (method, params) =>
+            this.core.broadcastRPC(
+              { method, params: [params] },
+              { name: XRP_FAMILY, chainId: networkId },
+            ),
+        );
+        sequence = filled.Sequence;
+        return filled;
+      }).pipe(
+        switchMap((filled) =>
+          this.signOnDevice(filled, account).pipe(
+            switchMap((status) =>
+              status.status === "success" && isXrpTransactionSignature(status.data)
+                ? from(this.attachSignature(filled, account, status.data))
+                : of(status),
+            ),
+          ),
+        ),
+        catchError((error: unknown) =>
+          of<SignFlowStatus>({
+            signType: "transaction",
+            status: "error",
+            error,
+          }),
+        ),
+      );
+  }
+
+  private signOnDevice(
+    tx: XrpTransaction,
+    account: ProviderAccount,
+  ): Observable<SignFlowStatus> {
     return waitForDeviceSession(this.core).pipe(
       switchMap(({ dmk, sessionId }) => {
         this.core.trackTransactionStarted(XRP_FAMILY);
@@ -80,8 +128,25 @@ export class SignXrpTransaction {
           .executeDeviceAction({ sessionId, deviceAction })
           .observable.pipe(map((state) => this.toSignFlowStatus(state)));
       }),
-      catchError((error) => of(this.toErrorStatus(error))),
+      catchError((error) => of(this.toDeviceErrorStatus(error))),
     );
+  }
+
+  private async attachSignature(
+    filled: XrpTransaction,
+    account: ProviderAccount,
+    { xrpSignature, signingPubKey }: XrpTransactionSignature,
+  ): Promise<SignFlowStatus> {
+    const unsigned = withSigningFields(
+      filled,
+      account.freshAddress,
+      signingPubKey,
+    );
+    const data: SignedXrpTransactionResult = {
+      signedXrpTransaction: await attachXrpSignature(unsigned, xrpSignature),
+      unsignedRawTransaction: serializeForDevice(unsigned),
+    };
+    return { signType: "transaction", status: "success", data };
   }
 
   private toSignFlowStatus(
@@ -102,7 +167,7 @@ export class SignXrpTransaction {
         };
 
       case DeviceActionStatus.Error:
-        return this.toErrorStatus(state.error);
+        return this.toDeviceErrorStatus(state.error);
 
       default:
         return {
@@ -113,7 +178,7 @@ export class SignXrpTransaction {
     }
   }
 
-  private toErrorStatus(error: unknown): SignFlowStatus {
+  private toDeviceErrorStatus(error: unknown): SignFlowStatus {
     this.logger.error("Failed to sign XRP transaction", { error });
     return {
       signType: "transaction",

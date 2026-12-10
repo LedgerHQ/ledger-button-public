@@ -12,6 +12,7 @@ import { Left, Right } from "purify-ts";
 
 import { xrpProviderModule } from "./di/xrpProviderModule";
 import { xrpProviderModuleTypes } from "./di/xrpProviderModuleTypes";
+import type { SignAndSubmitXrpTransaction } from "./use-case/SignAndSubmitXrpTransaction";
 import type { SignXrpTransaction } from "./use-case/SignXrpTransaction";
 import {
   describeXrpCurrency,
@@ -22,12 +23,11 @@ import { XrpWalletProvider } from "./XrpWalletProvider";
 import { XrpWalletProviderInjector } from "./XrpWalletProviderInjector";
 
 /**
- * Draft XRP {@link BlockchainProvider}: entry point for the XRP family.
+ * XRP {@link BlockchainProvider} entry point for the XRP family.
  *
  * Owns a self-contained Inversify container that binds the host
  * {@link CoreFacade} and the per-provider {@link BlockchainConfig} as constants,
- * then wires the XRP sign-flow collaborators on top of them, mirroring
- * `SolanaBlockchainProvider`.
+ * then wires the XRP sign-flow collaborators on top of them.
  */
 export class XrpBlockchainProvider implements BlockchainProvider<
   typeof XRP_FAMILY
@@ -57,6 +57,9 @@ export class XrpBlockchainProvider implements BlockchainProvider<
       this.core,
       this.container.get<SignXrpTransaction>(
         xrpProviderModuleTypes.SignTransactionUseCase,
+      ),
+      this.container.get<SignAndSubmitXrpTransaction>(
+        xrpProviderModuleTypes.SignAndSubmitTransactionUseCase,
       ),
       this.dappConfig.networks,
     );

@@ -2,7 +2,7 @@ import { decode, encode } from "ripple-binary-codec";
 import { describe, expect, it } from "vitest";
 
 import {
-  assembleSignedTransaction,
+  attachXrpSignature,
   computeTransactionHash,
   serializeForDevice,
   withSigningFields,
@@ -26,7 +26,7 @@ const MAINNET_PAYMENT = {
 const MAINNET_PAYMENT_HASH =
   "1EBF404FEFEEF0ACE02B696C35CBDB051BFE45A5004B9A9A685445F62430452A";
 
-const { TxnSignature, ...UNSIGNED_PAYMENT } = MAINNET_PAYMENT;
+const { TxnSignature: txSignature, ...UNSIGNED_PAYMENT } = MAINNET_PAYMENT;
 
 function hexToBytes(hex: string): Uint8Array {
   return Uint8Array.from(hex.match(/../g) ?? [], (byte) =>
@@ -65,14 +65,14 @@ describe("xrpTransaction", () => {
     });
   });
 
-  describe("assembleSignedTransaction", () => {
-    it("puts the DER signature in TxnSignature and returns the transaction ID", async () => {
-      const signed = await assembleSignedTransaction(
+  describe("attachXrpSignature", () => {
+    it("attaches the DER signature and returns the transaction ID", async () => {
+      const signed = await attachXrpSignature(
         UNSIGNED_PAYMENT,
-        hexToBytes(TxnSignature),
+        hexToBytes(txSignature),
       );
 
-      expect(signed.signature).toBe(TxnSignature);
+      expect(signed.signature).toBe(txSignature);
       expect(signed.tx_blob).toBe(encode(MAINNET_PAYMENT));
       expect(signed.hash).toBe(MAINNET_PAYMENT_HASH);
     });
