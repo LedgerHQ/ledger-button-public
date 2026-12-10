@@ -1,3 +1,14 @@
+## 1.0.4 (2026-12-10)
+
+### 🩹 Fixes
+
+- Return the bare JSON-RPC result of broadcasted requests (`eth_call`, `eth_getBalance`, ...) instead of the full response envelope, as EIP-1193 requires, so that dApps reading chain data through the provider, such as Rango, can parse it
+
+### ❤️ Thank You
+
+- Claude Sonnet 5.5
+- Pierre Vautherin
+
 ## 1.0.3 (2026-11-02)
 
 ### 🩹 Fixes

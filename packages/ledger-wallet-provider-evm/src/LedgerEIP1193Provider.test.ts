@@ -161,20 +161,45 @@ describe("LedgerEIP1193Provider", () => {
       );
     });
 
-    it("should route non-blocking methods to host.broadcastRPC", async () => {
-      const response = { jsonrpc: "2.0", id: 0, result: "0x123" };
-      host.broadcastRPC.mockResolvedValue(response);
+    it("should route non-blocking methods to host.broadcastRPC and resolve with the bare result", async () => {
+      host.broadcastRPC.mockResolvedValue({
+        jsonrpc: "2.0",
+        id: 0,
+        result: "0x123",
+      });
 
       const result = await provider.request({
         method: "eth_call",
         params: [],
       });
 
-      expect(result).toBe(response);
+      expect(result).toBe("0x123");
       expect(host.broadcastRPC).toHaveBeenCalledWith(
         expect.objectContaining({ method: "eth_call" }),
         expect.objectContaining({ chainId: expect.any(String) }),
       );
+    });
+
+    it("should reject with the node error when the JSON-RPC response is an error", async () => {
+      host.broadcastRPC.mockResolvedValue({
+        jsonrpc: "2.0",
+        id: 0,
+        error: { code: 3, message: "execution reverted" },
+      });
+
+      await expect(
+        provider.request({ method: "eth_call", params: [] }),
+      ).rejects.toMatchObject({ code: 3, message: "execution reverted" });
+    });
+
+    it("should reject with an internal error on an unexpected broadcast response", async () => {
+      host.broadcastRPC.mockResolvedValue({ transactionIdentifier: "abc" });
+
+      await expect(
+        provider.request({ method: "eth_call", params: [] }),
+      ).rejects.toMatchObject({
+        code: CommonEIP1193ErrorCode.InternalError,
+      });
     });
 
     it("should allow non-blocking methods even when disconnected", async () => {
