@@ -21,6 +21,8 @@ import type { ProviderAccount } from "@ledgerhq/ledger-wallet-provider-core";
 import type { BlockchainRpcMethods } from "@ledgerhq/ledger-wallet-provider-core";
 import {
   isBroadcastedTransactionResult,
+  isJsonRpcResponse,
+  isJsonRpcResponseSuccess,
   isSignedMessageOrTypedDataResult,
   isSignedTransactionResult,
   type SignedResults,
@@ -664,7 +666,7 @@ export class LedgerEIP1193Provider
     }
 
     if (route === "broadcasted") {
-      return this.host.broadcastRPC(
+      const response = await this.host.broadcastRPC(
         {
           jsonrpc: "2.0",
           id: this._id++,
@@ -672,6 +674,23 @@ export class LedgerEIP1193Provider
           params,
         },
         { name: "ethereum", chainId: this._selectedChainId.toString() },
+      );
+
+      if (isJsonRpcResponseSuccess(response)) {
+        return response.result;
+      }
+
+      if (isJsonRpcResponse(response)) {
+        throw this.createError(
+          response.error.code,
+          response.error.message,
+          (response.error as { data?: unknown }).data,
+        );
+      }
+
+      throw this.createError(
+        CommonEIP1193ErrorCode.InternalError,
+        "Unexpected RPC response",
       );
     }
 

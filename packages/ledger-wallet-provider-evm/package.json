@@ -22,7 +22,7 @@
   "name": "@ledgerhq/ledger-wallet-provider-evm",
   "peerDependencies": {
     "@ledgerhq/device-management-kit": "catalog:",
-    "@ledgerhq/ledger-wallet-provider-core": "workspace:*",
+    "@ledgerhq/ledger-wallet-provider-core": "workspace:^",
     "purify-ts": "catalog:",
     "rxjs": "catalog:",
     "xstate": "catalog:"
@@ -32,7 +32,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "repository": {
     "type": "git",
     "url": "https://github.com/LedgerHQ/ledger-button-public.git"
