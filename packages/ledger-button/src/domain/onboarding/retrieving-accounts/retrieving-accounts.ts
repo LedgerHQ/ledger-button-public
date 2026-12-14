@@ -22,6 +22,7 @@ const styles = css`
   }
 
   .animation {
+    display: block;
     position: relative;
   }
 
