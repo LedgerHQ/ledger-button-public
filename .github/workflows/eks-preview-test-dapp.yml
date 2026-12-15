@@ -1,0 +1,38 @@
+name: eks-preview-test-dapp
+
+# test-dapp: PR preview environment on the web-app platform (EKS), only when something this app is
+# built from changes.
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - apps/test-dapp/**
+      - packages/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - nx.json
+      - tsconfig.base.json
+      - Dockerfile
+      - .dockerignore
+      - docker/**
+      - .github/workflows/eks-preview-test-dapp.yml
+      - .github/workflows/eks-preview-image.yml
+
+concurrency:
+  group: eks-preview-test-dapp-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.repository == 'LedgerHQ/ledger-button'
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      issues: write
+    uses: ./.github/workflows/eks-preview-image.yml
+    with:
+      app: test-dapp
+      image: ledger-button-test-dapp
+    secrets: inherit
