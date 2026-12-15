@@ -1,0 +1,36 @@
+name: eks-build-docs
+
+# docs -> web-app platform (EKS). Builds and pushes the image on develop (stg) and main (prod),
+# only when something this app is built from changes. Deploy is manual (eks-deploy.yml).
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - apps/docs/**
+      - packages/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - nx.json
+      - tsconfig.base.json
+      - Dockerfile
+      - .dockerignore
+      - docker/**
+      - .github/workflows/eks-build-docs.yml
+      - .github/workflows/eks-image.yml
+
+concurrency:
+  group: eks-build-docs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    # Not on the public mirror (ledger-button-public), which has no runners and no JFrog access.
+    if: github.repository == 'LedgerHQ/ledger-button'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/eks-image.yml
+    with:
+      app: docs
+      image: ledger-button-docs
+    secrets: inherit

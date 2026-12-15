@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/dist
+**/storybook-static
+.nx
+.git
+.github
+.vscode
+.cursor
+.claude
+.koda
+**/.env*

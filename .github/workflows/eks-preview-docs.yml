@@ -1,0 +1,38 @@
+name: eks-preview-docs
+
+# docs: PR preview environment on the web-app platform (EKS), only when something this app is
+# built from changes.
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - apps/docs/**
+      - packages/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - nx.json
+      - tsconfig.base.json
+      - Dockerfile
+      - .dockerignore
+      - docker/**
+      - .github/workflows/eks-preview-docs.yml
+      - .github/workflows/eks-preview-image.yml
+
+concurrency:
+  group: eks-preview-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.repository == 'LedgerHQ/ledger-button'
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      issues: write
+    uses: ./.github/workflows/eks-preview-image.yml
+    with:
+      app: docs
+      image: ledger-button-docs
+    secrets: inherit
