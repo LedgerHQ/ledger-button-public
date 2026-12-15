@@ -1,7 +1,7 @@
 name: eks-build-test-dapp
 
 # test-dapp -> web-app platform (EKS). Builds and pushes the image on develop (stg) and main (prod),
-# only when something this app is built from changes. Deploy is manual (eks-deploy.yml).
+# only when something this app is built from changes. stg is deployed after the build (eks-image.yml -> eks-deploy.yml), prod is manual.
 on:
   push:
     branches: [develop, main]

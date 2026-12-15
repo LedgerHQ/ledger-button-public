@@ -1,7 +1,8 @@
 name: eks-deploy
 
 # Deploy one ledger-button app to the web-app platform (EKS): sets the image tag + chart version on
-# the ArgoCD Application and syncs it. Manual only; take the tag from the eks-build-<app> run summary.
+# the ArgoCD Application and syncs it. Run by hand (workflow_dispatch; take the tag from the
+# eks-build-<app> run summary) for prod, and called by eks-image.yml right after the build for stg.
 # Requires secret ARGOCD_TOKEN (token of the `developer` role of the ArgoCD project ledger-button)
 # and variable ARGOCD_SERVER:
 #   argocd proj role create-token ledger-button developer
@@ -9,6 +10,21 @@ name: eks-deploy
 #   <app> + prod -> ledger-button-<app>
 #   <app> + stg  -> ledger-button-<app>-staging
 on:
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        required: true
+      environment:
+        type: string
+        required: true
+      app_version:
+        type: string
+        required: true
+      chart_version:
+        type: string
+        required: false
+        default: "0.1.4"
   workflow_dispatch:
     inputs:
       app:

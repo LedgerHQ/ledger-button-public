@@ -4,7 +4,8 @@ name: eks-image
 # Called by the eks-build-<app>.yml workflows after a push to develop (stg) or main (prod).
 #   main    -> infra-oci-web-apps-prod-green/<image>/prod:<run>-<sha>
 #   develop -> infra-oci-web-apps-prod-green/<image>/stg:<run>-<sha>-stg
-# Deploy is manual: run eks-deploy.yml with the tag shown in the run summary.
+# stg (develop) is deployed right after the build by eks-deploy.yml; prod (main) is deployed by hand:
+# run eks-deploy.yml with the tag shown in the run summary.
 on:
   workflow_call:
     inputs:
@@ -16,19 +17,25 @@ on:
         description: "JFrog image name (ledger-button-<app>)"
         type: string
         required: true
+    outputs:
+      tag:
+        description: "Pushed image tag"
+        value: ${{ jobs.build.outputs.tag }}
 
 permissions:
   contents: read
   id-token: write # GitHub OIDC -> JFrog
 
 env:
-  REGISTRY: jfrog.ledgerlabs.net
+  REGISTRY: ${{ vars.JFROG_HOST }} # docker registry host, repository variable
   IMAGE_ENV: ${{ github.ref_name == 'main' && 'prod' || 'stg' }}
 
 jobs:
   build:
     runs-on: ledgerhq-shared-medium
     timeout-minutes: 45
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +48,7 @@ jobs:
           tag="${RUN_NUMBER}-${SHA:0:7}"
           [ "$IMAGE_ENV" = "stg" ] && tag="${tag}-stg"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "Image tag to deploy (${{ inputs.image }}, ${IMAGE_ENV}): \`${tag}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image tag to deploy (${{ inputs.image }}, ${IMAGE_ENV}): \`${tag}\`" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: JFrog OIDC login
         id: jfrog
@@ -69,3 +76,16 @@ jobs:
             ${{ inputs.app == 'test-dapp' && format('NEXT_PUBLIC_ETHERSCAN_API_KEY={0}', secrets.NEXT_PUBLIC_ETHERSCAN_API_KEY) || '' }}
           push: true
           tags: ${{ env.REGISTRY }}/infra-oci-web-apps-prod-green/${{ inputs.image }}/${{ env.IMAGE_ENV }}:${{ steps.tag.outputs.tag }}
+
+  # stg only: develop builds go straight to <app>-staging. main (prod) stays manual.
+  deploy-stg:
+    needs: build
+    if: github.ref_name == 'develop'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/eks-deploy.yml
+    with:
+      app: ${{ inputs.app }}
+      environment: stg
+      app_version: ${{ needs.build.outputs.tag }}
+    secrets: inherit

@@ -24,7 +24,7 @@ permissions:
   issues: write # label
 
 env:
-  REGISTRY: jfrog.ledgerlabs.net
+  REGISTRY: ${{ vars.JFROG_HOST }} # docker registry host, repository variable
   PR: ${{ github.event.pull_request.number }}
 
 jobs:
