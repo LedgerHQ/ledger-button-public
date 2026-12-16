@@ -40,6 +40,7 @@ const styles = css`
   }
 
   .animation {
+    display: block;
     position: relative;
   }
 
@@ -279,7 +280,7 @@ export class LedgerHomeScreen extends LitElement {
     return html`
       <div class="h-full min-h-full overflow-hidden">
         <ledger-lottie
-          class="animation overflow-hidden"
+          class="animation h-full overflow-hidden"
           animationName="backgroundFlare"
           .autoplay=${true}
           .loop=${true}
