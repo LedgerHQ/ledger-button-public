@@ -26,7 +26,7 @@ export const BRANCH_PREFIX = [
 ];
 
 /** Head branches allowed for PRs targeting `main`. */
-export const ALLOWED_BASE_MAIN_PREFIXES = ["release/v", "hotfix/v"] as const;
+export const ALLOWED_BASE_MAIN_PREFIXES = ["release/v", "hotfix/"] as const;
 
 const BACKMERGE_PREFIX = "backmerge/v";
 
@@ -81,7 +81,7 @@ PRs targeting \`main\` are only allowed from branches starting with: ${ALLOWED_B
 
 **Current branch**: \`${currentBranch}\`
 
-Examples: \`release/v1.4.0\`, \`hotfix/v1.4.1\`\
+Examples: \`release/v1.4.0\`, \`hotfix/lbd-1234-my-fix\`\
 `);
 };
 
@@ -124,7 +124,7 @@ Please fix the PR branch name to match the convention, see [CONTRIBUTING.md](htt
 
 ℹ️ Examples: \`feat/lbd-1234-my-feature\`, \`backmerge/v1.4.2\`
 
-PRs to \`main\` must use \`release/v*\` or \`hotfix/v*\` instead.\
+PRs to \`main\` must use \`release/v*\` or \`hotfix/*\` instead.\
 `);
 };
 

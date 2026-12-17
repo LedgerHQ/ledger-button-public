@@ -9,20 +9,20 @@ describe("Config", () => {
       });
       expect(config.environment).toBe("production");
       expect(config.lkrp.cloudSyncUrl).toBe(
-        "https://cloud-sync-backend.api.aws.prd.ldg-tech.com",
+        "https://cloud-sync.api.live.ledger.com",
       );
     });
 
     it.each([
       {
         environment: "production",
-        cloudSyncUrl: "https://cloud-sync-backend.api.aws.prd.ldg-tech.com",
+        cloudSyncUrl: "https://cloud-sync.api.live.ledger.com",
         backendUrl: "https://ledgerb.api.ledger.com",
         calUrl: "https://crypto-assets-service.api.ledger.com",
       },
       {
         environment: "staging",
-        cloudSyncUrl: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+        cloudSyncUrl: "https://cloud-sync-backend.api.ledger-test.com",
         backendUrl: "https://ledgerb.api.ledger-test.com",
         calUrl: "https://crypto-assets-service.api.ledger-test.com",
       },
@@ -50,13 +50,13 @@ describe("Config", () => {
         environment: "staging",
       });
       expect(config.lkrp.cloudSyncUrl).toBe(
-        "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+        "https://cloud-sync-backend.api.ledger-test.com",
       );
 
       config.setEnvironment("production");
       expect(config.environment).toBe("production");
       expect(config.lkrp.cloudSyncUrl).toBe(
-        "https://cloud-sync-backend.api.aws.prd.ldg-tech.com",
+        "https://cloud-sync.api.live.ledger.com",
       );
     });
 
@@ -86,7 +86,7 @@ describe("Config", () => {
 
       expect(trial.environment).toBe("trial");
       expect(trial.lkrp.cloudSyncUrl).toBe(
-        "https://cloud-sync-backend.api.aws.prd.ldg-tech.com",
+        "https://cloud-sync.api.live.ledger.com",
       );
       expect(trial.getBackendUrl()).toBe("https://ledgerb.api.ledger.com");
       expect(trial.getCalUrl()).toBe(

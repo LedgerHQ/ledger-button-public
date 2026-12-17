@@ -1,3 +1,14 @@
+## 1.0.5 (2026-12-10)
+
+### 🩹 Fixes
+
+- Declare the `@ledgerhq/ledger-wallet-provider-core` peer dependency as a caret range instead of an exact version, so that a core patch release no longer installs a second copy of core
+
+### ❤️ Thank You
+
+- Claude Sonnet 5.5
+- Pierre Vautherin
+
 ## 1.0.4 (2026-11-16)
 
 ### 🩹 Fixes
